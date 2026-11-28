@@ -83,15 +83,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, mensaje: 'Pediste permiso. Te respondemos pronto.' })
     }
 
-    // Si estaba en espera y ahora quiere postular, vuelve a ser una elegida.
-    if (id_candidata) {
-      await supabase
-        .from('convocatorias_candidatas_proyecto')
-        .update({ eleccion_cliente: 'elegida' })
-        .eq('id', id_candidata)
-        .eq('id_proyecto', id_proyecto)
-    }
-
     const { data: proyecto } = await supabase
       .from('proyectos_clientes_serving')
       .select('id, nombre_iniciativa, nombre_cliente, correo_cliente, contrato_firmado, plan_pago')
@@ -129,6 +120,18 @@ export async function POST(req: NextRequest) {
         },
         { status: 409 },
       )
+    }
+
+    // Recién ahora, con contrato firmado y cupo disponible, la respuesta cuenta:
+    // si estaba en espera y ahora quiere postular, vuelve a ser una elegida.
+    // (Antes se guardaba al principio y el cliente salía de la pantalla
+    // obligatoria sin haber quedado realmente postulado.)
+    if (id_candidata) {
+      await supabase
+        .from('convocatorias_candidatas_proyecto')
+        .update({ eleccion_cliente: 'elegida' })
+        .eq('id', id_candidata)
+        .eq('id_proyecto', id_proyecto)
     }
 
     const { data: ficha } = await supabase
