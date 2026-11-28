@@ -1,3 +1,4 @@
+import { periodoMensual } from '@/lib/membresiasUso'
 /**
  * "TRAE TU PROYECTO LISTO" — el miembro sube un proyecto que ya tiene hecho.
  * Queda una constancia de que el proyecto es suyo: quién lo declaró, cuándo,
@@ -64,6 +65,17 @@ export function nombreSeguroArchivo(nombre: string): string {
 
 /** Cuántas convocatorias puede postular el miembro por cada proyecto. Es la regla de la membresía: no se abre. */
 export const MAX_POSTULACIONES_POR_PROYECTO = 3
+/** El mes de la membresía se cierra a los 45 días de pagado: pasado ese plazo ya no se registran postulaciones. */
+export const DIAS_PARA_POSTULAR = 45
+
+export function fechaCierrePostulacion(creadoEn: string | null | undefined, fechaInicioMembresia?: string | null): Date | null {
+  if (!creadoEn || !fechaInicioMembresia) return null
+  const creado = new Date(creadoEn)
+  if (Number.isNaN(creado.getTime())) return null
+  // El plazo se cuenta desde el pago: el día en que empezó el mes de membresía en el que se abrió el proyecto.
+  const { desde } = periodoMensual(fechaInicioMembresia, creado)
+  return new Date(desde.getTime() + DIAS_PARA_POSTULAR * 24 * 60 * 60 * 1000)
+}
 export const CLAVE_POSTULACIONES = '_postulaciones'
 
 export type PostulacionRegistrada = {

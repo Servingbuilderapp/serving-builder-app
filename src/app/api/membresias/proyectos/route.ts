@@ -14,6 +14,8 @@ import {
   CLAVE_ORIGEN,
   CLAVE_POSTULACIONES,
   MAX_POSTULACIONES_POR_PROYECTO,
+  DIAS_PARA_POSTULAR,
+  fechaCierrePostulacion,
   leerPostulaciones,
   type PostulacionRegistrada,
   EXTENSIONES_PERMITIDAS,
@@ -148,15 +150,19 @@ export async function POST(req: Request) {
 
     const { data: proyecto } = await ctx.servicio
       .from('membresias_proyectos')
-      .select('id, estado, respuestas')
+      .select('id, estado, respuestas, created_at')
       .eq('id', id)
       .ilike('correo_cliente', ctx.correo)
-      .maybeSingle<{ id: string; estado: string; respuestas: Record<string, string> | null }>()
+      .maybeSingle<{ id: string; estado: string; respuestas: Record<string, string> | null; created_at: string | null }>()
     if (!proyecto) return NextResponse.json({ error: 'No encontramos ese proyecto.' }, { status: 404 })
 
     if (c?.accion === 'registrar_postulacion') {
       if (proyecto.estado !== 'terminado') {
         return NextResponse.json({ error: 'Primero termina tu proyecto.' }, { status: 400 })
+      }
+      const cierre = fechaCierrePostulacion(proyecto.created_at, ctx.vigente?.fecha_inicio ?? null)
+      if (cierre && new Date() > cierre) {
+        return NextResponse.json({ error: `El mes de este proyecto se cerró: el plazo para postular son ${DIAS_PARA_POSTULAR} días.` }, { status: 409 })
       }
       const usadas = leerPostulaciones(proyecto.respuestas)
       if (usadas.length >= MAX_POSTULACIONES_POR_PROYECTO) {
