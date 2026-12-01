@@ -166,6 +166,17 @@ async function llamarGeminiConReintentos(
 }
 
 async function ejecutarBusquedaConvocatorias(id_proyecto: string) {
+  // Candado de la segunda mitad: sin ese pago no se busca (aplica a la búsqueda de un
+  // proyecto, a la de prueba por navegador y a la semanal masiva). Si falta el SQL, no frena.
+  const { data: pago, error: errorPago } = await supabase
+    .from("proyectos_clientes_serving")
+    .select("pago_en_dos_partes, saldo_pagado_en")
+    .eq("id", id_proyecto)
+    .maybeSingle();
+  if (!errorPago && pago?.pago_en_dos_partes === true && !pago?.saldo_pagado_en) {
+    return { status: 402, body: { error: "Falta el pago de la segunda mitad para buscar convocatorias", saldo_pendiente: true }, idsSeleccionadas: [] as string[] };
+  }
+
   const apiKeyGemini = process.env.GEMINI_API_KEY || process.env.GEMINI_KEY;
   if (!apiKeyGemini) {
     return { status: 500, body: { error: "Falta configurar GEMINI_API_KEY en el servidor" }, idsSeleccionadas: [] as string[] };

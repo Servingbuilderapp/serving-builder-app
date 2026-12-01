@@ -4,6 +4,7 @@ import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { verificarFirmaWebhookBold } from '@/lib/bold'
 import { arrancarEstructuracion } from '@/lib/arrancarEstructuracion'
 import { cabecerasInternas } from '@/lib/candadoMotores'
+import { lanzarBusquedaConvocatorias } from '@/lib/lanzarBusquedaConvocatorias'
 import { vencimientoTrasPago } from '@/lib/empresarial/membresia'
 
 export const dynamic = 'force-dynamic'
@@ -63,15 +64,16 @@ export async function POST(req: Request) {
   // Idempotencia: si Bold reenvía el mismo aviso, no se procesa dos veces en
   // ninguna de las tres tablas.
   if (paymentId) {
-    const [academiaYa, proyectoYa, membresiaYa, abanicoYa, caminoAYa, formulacionYa] = await Promise.all([
+    const [academiaYa, proyectoYa, membresiaYa, abanicoYa, caminoAYa, formulacionYa, saldoYa] = await Promise.all([
       supabaseAdmin.from('academia_compras').select('id').eq('bold_payment_id', paymentId).maybeSingle(),
       supabaseAdmin.from('proyectos_clientes_serving').select('id').eq('bold_payment_id', paymentId).maybeSingle(),
       supabaseAdmin.from('membresias_clientes').select('id').eq('bold_payment_id', paymentId).maybeSingle(),
       supabaseAdmin.from('abanicos').select('id').eq('bold_payment_id', paymentId).maybeSingle(),
       supabaseAdmin.from('sfpe_membresias').select('id').eq('bold_payment_id', paymentId).maybeSingle(),
       supabaseAdmin.from('sfpe_entrada').select('id').eq('bold_payment_id', paymentId).maybeSingle(),
+      supabaseAdmin.from('proyectos_clientes_serving').select('id').eq('saldo_bold_payment_id', paymentId).maybeSingle(),
     ])
-    if (academiaYa.data || proyectoYa.data || membresiaYa.data || abanicoYa.data || caminoAYa.data || formulacionYa.data) {
+    if (academiaYa.data || proyectoYa.data || membresiaYa.data || abanicoYa.data || caminoAYa.data || formulacionYa.data || saldoYa.data) {
       return NextResponse.json({ recibido: true, yaProcesado: true })
     }
   }
@@ -89,6 +91,34 @@ export async function POST(req: Request) {
         .from('academia_compras')
         .update({ estado: 'pagado', fecha_pago: new Date().toISOString(), bold_payment_id: paymentId || null })
         .eq('id', compra.id)
+    }
+    return NextResponse.json({ recibido: true })
+  }
+
+  // 1b) Estructuración — SEGUNDA MITAD. Se reconoce por su número de orden propio
+  // (saldo_bold_order_id), distinto al del anticipo. Pagarla es lo que deja arrancar
+  // la búsqueda de convocatorias. Va antes que el anticipo para que nunca se confunda con él.
+  const { data: proyectoSaldo } = await supabaseAdmin
+    .from('proyectos_clientes_serving')
+    .select('id, saldo_pagado_en, listo_para_encaje')
+    .eq('saldo_bold_order_id', referencia)
+    .maybeSingle()
+
+  if (proyectoSaldo) {
+    if (!proyectoSaldo.saldo_pagado_en) {
+      await supabaseAdmin
+        .from('proyectos_clientes_serving')
+        .update({ saldo_pagado_en: new Date().toISOString(), saldo_bold_payment_id: paymentId || null })
+        .eq('id', proyectoSaldo.id)
+
+      // Si el proyecto ya está estructurado, la búsqueda arranca ahora. Si todavía no lo
+      // está, arrancará sola cuando termine de estructurarse (el candado ya no la frena).
+      if (proyectoSaldo.listo_para_encaje === true) {
+        const origen = new URL(req.url).origin
+        after(async () => {
+          await lanzarBusquedaConvocatorias(supabaseAdmin, String(proyectoSaldo.id), origen)
+        })
+      }
     }
     return NextResponse.json({ recibido: true })
   }

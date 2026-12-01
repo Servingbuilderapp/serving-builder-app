@@ -21,6 +21,18 @@ export async function lanzarBusquedaConvocatorias(
   proyectoId: string,
   origen: string,
 ): Promise<{ lanzado: boolean; motivo?: string }> {
+  // Candado de la segunda mitad: si el cliente eligió pagar en dos partes y todavía no
+  // pagó la segunda, la búsqueda NO arranca ni se reclama (así arranca sola cuando pague).
+  // Si faltara correr supabase_migration_segundo_pago.sql, esta consulta falla y no frena nada.
+  const { data: pago, error: errorPago } = await supabase
+    .from('proyectos_clientes_serving')
+    .select('pago_en_dos_partes, saldo_pagado_en')
+    .eq('id', proyectoId)
+    .maybeSingle()
+  if (!errorPago && pago?.pago_en_dos_partes === true && !pago?.saldo_pagado_en) {
+    return { lanzado: false, motivo: 'saldo-pendiente' }
+  }
+
   const { data: reclamado, error } = await supabase
     .from('proyectos_clientes_serving')
     .update({ busqueda_convocatorias_iniciada: true })

@@ -88,6 +88,17 @@ export async function POST(req: Request) {
     // Se guarda para poder relacionar el webhook con este proyecto.
     await supabaseAdmin.from('proyectos_clientes_serving').update({ bold_order_id: boton.orderId }).eq('id', proyecto.id)
 
+    // Se deja anotado si el cliente eligió pagar en dos partes y cuánto queda por pagar:
+    // con eso el panel le muestra el botón de la segunda mitad. Va en un guardado aparte
+    // para que, si faltara correr supabase_migration_segundo_pago.sql, el cobro del
+    // anticipo no se dañe.
+    const enDosPartes = !pagaTodo && precio.anticipoConIva > 0
+    const { error: errorDosPartes } = await supabaseAdmin
+      .from('proyectos_clientes_serving')
+      .update({ pago_en_dos_partes: enDosPartes, saldo_cop: enDosPartes ? precio.saldoConIva : null })
+      .eq('id', proyecto.id)
+    if (errorDosPartes) console.error('No se pudo anotar el pago en dos partes (¿falta el SQL del segundo pago?):', errorDosPartes)
+
     return NextResponse.json(boton)
   } catch (error: unknown) {
     console.error('Error iniciando cobro de Bold para un proyecto:', error)
