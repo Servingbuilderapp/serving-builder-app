@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { nivelPorSlug, precioAnualUsd } from '@/lib/membresias'
 import { obtenerTasa, precioColombia } from '@/lib/tasaCambio'
@@ -62,8 +61,6 @@ export async function POST(req: Request) {
       }
     }
 
-    const supabase = await createClient()
-
     // El precio en pesos (con IVA) se calcula aquí con la tasa del día; no se confía en el que manda el navegador.
     let montoCopFinal: number | null = null
     if (pais === 'colombia') {
@@ -76,7 +73,9 @@ export async function POST(req: Request) {
       }
     }
 
-    const { data, error } = await supabase
+    // Se guarda con la llave de servidor porque `membresias_clientes` tiene el candado de
+    // seguridad (RLS) activado: con la llave normal del navegador, Supabase rechaza el guardado.
+    const { data, error } = await supabaseAdmin
       .from('membresias_clientes')
       .insert({
         nombre_cliente: nombreCliente,
@@ -115,7 +114,10 @@ export async function POST(req: Request) {
     })
   } catch (error: unknown) {
     console.error('Error creando membresía:', error)
-    const mensaje = error instanceof Error ? error.message : 'Error al crear la membresía'
+    // Los errores de Supabase son objetos simples (no "Error"), así que se lee su mensaje aparte.
+    const textoSupabase =
+      typeof error === 'object' && error !== null && 'message' in error ? String((error as { message: unknown }).message) : ''
+    const mensaje = error instanceof Error ? error.message : textoSupabase || 'Error al crear la membresía'
     return NextResponse.json({ error: mensaje }, { status: 500 })
   }
 }
