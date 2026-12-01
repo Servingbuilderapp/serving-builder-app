@@ -277,7 +277,9 @@ function MembresiaContent() {
               <div>
                 <h1 className="text-xl font-black text-color-base-content">¡Ya casi!</h1>
                 <p className="text-color-base-content/60 text-sm mt-1">
-                  Haz el pago y envíanos el comprobante por WhatsApp para activar tu membresía.
+                  {pais === 'colombia'
+                    ? 'Paga con el botón y tu membresía se activa sola, al instante. Si prefieres pagar por llave Bre-B o transferencia, envíanos el comprobante por WhatsApp y la activamos en el día.'
+                    : 'Paga con tarjeta y tu membresía se activa sola, al instante. Si prefieres pagar por Global66, escríbenos por WhatsApp.'}
                 </p>
                 {passwordTemporal && (
                   <p className="text-xs text-color-base-content/60 mt-2">
@@ -341,9 +343,16 @@ function MembresiaContent() {
               ) : (
                 <div className="text-left p-6 rounded-2xl bg-color-base-content/5 border border-color-base-content/10 space-y-2">
                   <p className="text-sm font-bold text-color-base-content">Valor a pagar: {formatoUSD(montoUsd)}</p>
-                  <p className="text-sm text-color-base-content/70 leading-relaxed">
-                    Para pagos desde fuera de Colombia todavía no tenemos un medio automático.
-                    Escríbenos por WhatsApp y coordinamos contigo la forma de pago.
+                  {membresiaId && (
+                    <BotonPagoBold
+                      endpoint="/api/membresias/bold/iniciar"
+                      campoId="membresiaId"
+                      id={membresiaId}
+                      texto="Pagar con tarjeta"
+                    />
+                  )}
+                  <p className="text-xs text-color-base-content/60 leading-relaxed">
+                    Si prefieres pagar por Global66, escríbenos por WhatsApp y te enviamos los datos.
                   </p>
                 </div>
               )}
@@ -354,12 +363,14 @@ function MembresiaContent() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-color-primary hover:underline"
               >
-                Ya pagué, enviar comprobante por WhatsApp
+                {pais === 'colombia'
+                  ? 'Pagué por llave o transferencia: enviar comprobante por WhatsApp'
+                  : 'Pagar por Global66: escribir por WhatsApp'}
               </a>
 
               <div className="flex items-center justify-center gap-2 text-[10px] text-color-base-content/40 uppercase tracking-widest font-black pt-4">
                 <ShieldCheck className="h-3 w-3" />
-                Pago verificado a mano por el equipo, con tus datos protegidos
+                Pago seguro, con tus datos protegidos
               </div>
             </div>
           )}

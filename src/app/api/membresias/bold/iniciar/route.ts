@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { armarBotonBold } from '@/lib/bold'
+import { nivelPorSlug, precioAnualUsd } from '@/lib/membresias'
 
 /**
  * Arma los datos firmados que necesita el botón de Bold para cobrar una
@@ -32,14 +33,31 @@ export async function POST(req: Request) {
     if (membresia.estado !== 'pendiente_pago') {
       return NextResponse.json({ error: 'Esta membresía ya no está pendiente de pago' }, { status: 409 })
     }
-    if (membresia.pais !== 'colombia' || !membresia.monto_cop) {
-      return NextResponse.json(
-        { error: 'El botón de Bold solo aplica a pagos en pesos colombianos' },
-        { status: 400 }
-      )
+    const origin = new URL(req.url).origin
+
+    // Cliente de otro país: se cobra en dólares, sin IVA. El precio se calcula
+    // aquí con la tabla de niveles, no con lo que mande el navegador.
+    if (membresia.pais !== 'colombia') {
+      const nivel = nivelPorSlug(membresia.nivel)
+      if (!nivel) {
+        return NextResponse.json({ error: 'No se encontró el nivel de esta membresía' }, { status: 400 })
+      }
+      const montoUsd = membresia.ciclo === 'anual' ? precioAnualUsd(nivel) : nivel.precioMensualUsd
+      const botonUsd = armarBotonBold({
+        orderId: membresia.id,
+        amount: Math.round(Number(montoUsd)),
+        currency: 'USD',
+        description: `Membresía ${membresia.nivel} (${membresia.ciclo})`.slice(0, 100),
+        redirectionUrl: `${origin}/membresia?pago=en_proceso`,
+      })
+      await supabaseAdmin.from('membresias_clientes').update({ bold_order_id: botonUsd.orderId }).eq('id', membresia.id)
+      return NextResponse.json(botonUsd)
     }
 
-    const origin = new URL(req.url).origin
+    if (!membresia.monto_cop) {
+      return NextResponse.json({ error: 'Esta membresía no tiene precio en pesos' }, { status: 400 })
+    }
+
     const boton = armarBotonBold({
       orderId: membresia.id,
       amount: membresia.monto_cop,
