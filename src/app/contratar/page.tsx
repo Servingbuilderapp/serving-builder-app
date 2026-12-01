@@ -73,16 +73,19 @@ const PLANES: Record<
  * Fondo Emprender cobra distinto a las dos modalidades normales, porque por
  * debajo de cierto monto no se hace la estructuración completa.
  *
- * Los escalones (todos + IVA):
- *   hasta $73.000.000             ->  $3.500.000
- *   de $73.000.001 a $150.000.000 ->  $7.000.000
- *   más de $150.000.000           -> $10.000.000
+ * Los escalones:
+ *   hasta $73.000.000             ->  $3.500.000 con IVA INCLUIDO
+ *   de $73.000.001 a $150.000.000 ->  $7.000.000 + IVA
+ *   más de $150.000.000           -> $10.000.000 + IVA
  *
  * Cambio del 27 de octubre de 2026: se eliminó el escalón de $2.000.000.
- * Todo proyecto de hasta $73.000.000 paga $3.500.000 + IVA.
+ * Aclarado el 13 de noviembre y confirmado el 30 de noviembre de 2026: el primer
+ * escalón es de $3.500.000 CON IVA incluido. Su `valor` es la base sin IVA
+ * (2.941.176); el total exacto de $3.500.000 está fijado en TOTAL_FIJO_CON_IVA
+ * (src/lib/mediosDePago.ts).
  */
 export const ESCALONES_FONDO_EMPRENDER = [
-  { hasta: 73000000, valor: 3500000, etiqueta: 'Hasta $73.000.000', precio: '$3.500.000 + IVA' },
+  { hasta: 73000000, valor: 2941176, etiqueta: 'Hasta $73.000.000', precio: '$3.500.000 (IVA incluido)' },
   { hasta: 150000000, valor: 7000000, etiqueta: 'De $73.000.001 a $150.000.000', precio: '$7.000.000 + IVA' },
   { hasta: Infinity, valor: 10000000, etiqueta: 'Más de $150.000.000', precio: '$10.000.000 + IVA' },
 ]

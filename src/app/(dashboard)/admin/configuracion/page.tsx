@@ -112,7 +112,7 @@ export default async function AdminConfiguracionPage() {
             <span className="text-[10px] font-black text-color-base-content/45 uppercase tracking-widest">Fondo Emprender — por monto solicitado</span>
             {/* Mismos valores de ESCALONES_FONDO_EMPRENDER en src/app/contratar/page.tsx (decisión del 27 oct 2026). */}
             {[
-              { etiqueta: 'Hasta $73.000.000', precio: '$3.500.000' },
+              { etiqueta: 'Hasta $73.000.000', precio: '$3.500.000 (IVA incluido)' },
               { etiqueta: 'De $73.000.001 a $150.000.000', precio: '$7.000.000' },
               { etiqueta: 'Más de $150.000.000', precio: '$10.000.000' },
             ].map((e) => (

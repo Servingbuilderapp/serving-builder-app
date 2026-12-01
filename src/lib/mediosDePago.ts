@@ -133,6 +133,14 @@ export const IVA = {
   etiqueta: 'IVA 19%',
 }
 
+/**
+ * Precios pactados CON IVA INCLUIDO: base (sin IVA) -> total exacto.
+ * 2.941.176 es la base de $3.500.000 con IVA incluido (primer escalón de Fondo Emprender).
+ */
+export const TOTAL_FIJO_CON_IVA: Record<number, number> = {
+  2941176: 3500000,
+}
+
 /** Formatea un valor en pesos: 12000000 -> "$12.000.000" */
 export function formatoCOP(valor: number): string {
   return new Intl.NumberFormat('es-CO', {
@@ -167,7 +175,10 @@ export type PrecioDesglosado = {
  * Recibe la BASE (sin IVA) y devuelve todo lo que hace falta para pintarlo.
  */
 export function desglosarPrecio(base: number): PrecioDesglosado {
-  const iva = IVA.activo ? Math.round(base * IVA.tarifa) : 0
+  // Hay precios que se pactaron con el IVA YA incluido (ej.: Fondo Emprender hasta $73M = $3.500.000 en total).
+  // Su base no da un total redondo con el 19 %, así que el total exacto se fija aquí.
+  const totalFijo = IVA.activo ? TOTAL_FIJO_CON_IVA[base] : undefined
+  const iva = totalFijo !== undefined ? totalFijo - base : IVA.activo ? Math.round(base * IVA.tarifa) : 0
   const total = base + iva
   const partes = partirEnDos(total)
   const anticipoConIva = partes.hayDosPartes ? partes.anticipo : 0

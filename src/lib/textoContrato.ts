@@ -165,7 +165,7 @@ de Éxito general) únicamente para este tipo de proyecto:
    acompañamiento para proyectos de Fondo Emprender tiene un valor fijo
    según el rango de financiación solicitada, así:
 
-   - Hasta $73.000.000 COP: $3.500.000 COP + IVA
+   - Hasta $73.000.000 COP: $3.500.000 COP con IVA incluido
    - De $73.000.001 a $150.000.000 COP: $7.000.000 COP + IVA
    - Más de $150.000.000 COP: $10.000.000 COP + IVA
 
