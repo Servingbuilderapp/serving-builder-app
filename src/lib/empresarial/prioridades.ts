@@ -120,3 +120,10 @@ export function revisarPrioridades(ts: Tarea[], calc: TareaCalculada[], alertas:
     { clave: 'alertas', texto: 'No hay avisos importantes por revisar.', cumple: alertas.every((x) => x.nivel !== 'Importante'), obligatorio: false, ayuda: 'Revisa los avisos.' },
   ]
 }
+
+/** Texto fijo para el Documento final: qué es este tema y por qué importa. */
+export const INTRO_PRIORIDADES = {
+  que: 'La matriz de prioridades ordena las tareas del proyecto según cuánto ayudan, cuánto esfuerzo cuestan y qué tan urgentes son, y las agrupa en lo que conviene hacer primero, planear, hacer si hay tiempo o dejar para después.',
+  porque:
+    'Con poco tiempo y poca plata no se puede hacer todo a la vez. Decidir el orden con criterios claros evita gastar energía en lo que ayuda poco y asegura que lo más valioso se haga primero.',
+}

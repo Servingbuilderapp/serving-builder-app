@@ -27,6 +27,9 @@ import {
   tituloCategoria,
   type ItemRiesgo,
 } from '@/lib/empresarial/riesgos'
+import { BASES_REPARTO, INTRO_COSTEO, alertasCosteo, calcularCosteo, type ItemCosteo, type ProductoCosteo } from '@/lib/empresarial/costeo'
+import { GRUPOS as GRUPOS_PRIORIDAD, INTRO_PRIORIDADES, calcularPrioridades, type Tarea } from '@/lib/empresarial/prioridades'
+import type { Condicion } from '@/lib/empresarial/formulacion'
 
 export const dynamic = 'force-dynamic'
 
@@ -184,6 +187,47 @@ export default async function DocumentoPage({ searchParams }: { searchParams: Pr
     supabase.from('sfpe_lienzo_items').select('bloque, texto, fuente, condicion').eq('proyecto_id', id).order('orden', { ascending: true }),
     supabase.from('sfpe_riesgos_items').select('categoria, texto, probabilidad, impacto, respuesta, plan, responsable, fuente, condicion').eq('proyecto_id', id).order('orden', { ascending: true }),
   ])
+  // Costeo y Matriz de Prioridades (si las tablas aún no existen, quedan vacías y esas partes salen como pendientes).
+  const [cfgCosQ, prodCosQ, itemCosQ, tareasQ] = await Promise.all([
+    supabase.from('sfpe_costeo').select('base_reparto').eq('proyecto_id', id).maybeSingle(),
+    supabase.from('sfpe_costeo_productos').select('id, nombre, precio, unidades_mes, fuente, condicion').eq('proyecto_id', id).order('orden', { ascending: true }),
+    supabase.from('sfpe_costeo_items').select('id, producto_id, tipo, concepto, categoria, valor, fuente, condicion').eq('proyecto_id', id).order('orden', { ascending: true }),
+    supabase.from('sfpe_prioridades_items').select('id, texto, impacto, esfuerzo, urgencia, responsable, fecha_limite, hecha').eq('proyecto_id', id).order('orden', { ascending: true }),
+  ])
+  const productosCos: ProductoCosteo[] = (prodCosQ.data ?? []).map((x) => ({
+    id: String(x.id),
+    nombre: s(x.nombre),
+    precio: s(x.precio),
+    unidades: s(x.unidades_mes),
+    fuente: s(x.fuente),
+    condicion: x.condicion as Condicion,
+  }))
+  const itemsCos: ItemCosteo[] = (itemCosQ.data ?? []).map((x) => ({
+    id: String(x.id),
+    productoId: s(x.producto_id),
+    tipo: x.tipo as 'variable' | 'fijo',
+    concepto: s(x.concepto),
+    categoria: s(x.categoria) || 'otro',
+    valor: s(x.valor),
+    fuente: s(x.fuente),
+    condicion: x.condicion as Condicion,
+  }))
+  const baseCos = cfgCosQ.data?.base_reparto === 'unidades' ? 'unidades' : 'ventas'
+  const resCos = calcularCosteo(productosCos, itemsCos, baseCos)
+  const alertasCos = alertasCosteo(productosCos, itemsCos, resCos)
+  const hayCosteo = resCos.productos.length > 0
+  const tareasPri: Tarea[] = (tareasQ.data ?? []).map((x) => ({
+    id: String(x.id),
+    texto: s(x.texto),
+    impacto: String(x.impacto ?? 3),
+    esfuerzo: String(x.esfuerzo ?? 3),
+    urgencia: String(x.urgencia ?? 3),
+    responsable: s(x.responsable),
+    fecha: s(x.fecha_limite),
+    hecha: Boolean(x.hecha),
+  }))
+  const calcPri = calcularPrioridades(tareasPri)
+  const hayPrioridades = calcPri.length > 0
   // Textos que la IA ya redactó y quedaron guardados (si la tabla aún no existe, queda vacío).
   const { data: textosQ } = await supabase.from('sfpe_documento_textos').select('seccion, texto').eq('proyecto_id', id)
   const textoDe = (seccion: string) => s((textosQ ?? []).find((x) => x.seccion === seccion)?.texto)
@@ -317,6 +361,8 @@ export default async function DocumentoPage({ searchParams }: { searchParams: Pr
     llenosPre.length > 0,
     llenosLie.length > 0,
     riesgosOrd.length > 0,
+    hayCosteo,
+    hayPrioridades,
   ].filter(Boolean).length
   const hayTam = t?.tam_valor != null && t?.sam_valor != null && t?.som_valor != null && gasto !== null
   const precioN = p?.precio != null ? Number(p.precio) : null
@@ -343,6 +389,8 @@ export default async function DocumentoPage({ searchParams }: { searchParams: Pr
     { n: 10, titulo: 'Mapa de presiones del sector', hecho: llenosPre.length > 0 },
     { n: 11, titulo: 'Lienzo del modelo de negocio', hecho: llenosLie.length > 0 },
     { n: 12, titulo: 'Termómetro de riesgos', hecho: riesgosOrd.length > 0 },
+    { n: 13, titulo: 'Costeo', hecho: hayCosteo },
+    { n: 14, titulo: 'Matriz de prioridades', hecho: hayPrioridades },
   ]
 
   return (
@@ -389,7 +437,7 @@ export default async function DocumentoPage({ searchParams }: { searchParams: Pr
             utilidadMes={r ? r.utilidadMes : null}
             recuperacion={r ? formatoMeses(r.mesesRecuperacion) : '—'}
             completos={completos}
-            total={12}
+            total={14}
             interno={balanceDofa.interno}
             externo={balanceDofa.externo}
             embudo={hayTam ? [
@@ -863,6 +911,106 @@ export default async function DocumentoPage({ searchParams }: { searchParams: Pr
                 <span className="font-semibold">{l.titulo}:</span> {l.texto}
               </p>
             ))}
+          </Bloque>
+
+          <Bloque id="parte-13" titulo="13. Costeo" href={`/empresarial/costeo${q}`} vacio={!hayCosteo} intro={INTRO_COSTEO}>
+            <p className="text-sm text-[#6B5A4F]">
+              Costos fijos repartidos {BASES_REPARTO.find((b) => b.valor === baseCos)?.etiqueta.toLowerCase()}.
+            </p>
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs text-[#6B5A4F]">
+                <tr>
+                  <th className="py-1 pr-3">Producto o servicio</th>
+                  <th className="py-1 pr-3">Precio</th>
+                  <th className="py-1 pr-3">Unidades al mes</th>
+                  <th className="py-1 pr-3">Costo por unidad</th>
+                  <th className="py-1 pr-3">Costo completo</th>
+                  <th className="py-1">Ganancia por unidad</th>
+                </tr>
+              </thead>
+              <tbody>
+                {resCos.productos.map((x) => (
+                  <tr key={x.id} className="border-b border-[#E7DCCB] align-top">
+                    <td className="py-1.5 pr-3 font-semibold">{x.nombre}</td>
+                    <td className="py-1.5 pr-3">{din(x.precio)}</td>
+                    <td className="py-1.5 pr-3">{formatoNumero(x.unidades)}</td>
+                    <td className="py-1.5 pr-3">{x.costoVariable > 0 ? din(x.costoVariable) : '—'}</td>
+                    <td className="py-1.5 pr-3">{din(x.costoCompleto)}</td>
+                    <td className="py-1.5">{din(x.utilidadUnidad)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <Tabla
+              filas={[
+                { dato: 'Ventas al mes', valor: din(resCos.ingresosMes) },
+                { dato: 'Costos fijos al mes', valor: resCos.fijosMes > 0 ? din(resCos.fijosMes) : '—' },
+                { dato: 'Utilidad al mes', valor: din(resCos.utilidadMes) },
+                { dato: 'Ventas necesarias al mes para no perder', valor: din(resCos.equilibrioVentas) },
+                { dato: 'Cuánto pueden bajar las ventas antes de perder', valor: resCos.margenSeguridadPct !== null ? `${Math.round(resCos.margenSeguridadPct)} %` : '—' },
+              ]}
+            />
+            {itemsCos.some((x) => x.concepto) && (
+              <ul className="list-disc space-y-1 pl-5 text-sm">
+                {itemsCos
+                  .filter((x) => x.concepto)
+                  .map((x) => (
+                    <li key={x.id}>
+                      {x.tipo === 'fijo' ? 'Costo fijo' : `Costo por unidad de ${productosCos.find((p2) => p2.id === x.productoId)?.nombre || 'un producto'}`}: {x.concepto} — {din(num(x.valor))}
+                      <span className="text-xs text-[#6B5A4F]">
+                        {' '}
+                        · Fuente: {x.fuente || 'sin fuente'} ({etiquetaCondicion(x.condicion)})
+                      </span>
+                    </li>
+                  ))}
+              </ul>
+            )}
+            {alertasCos.length > 0 && (
+              <div className="text-sm">
+                <p className="font-semibold">Avisos:</p>
+                <ul className="list-disc pl-5">
+                  {alertasCos.map((a, i) => (
+                    <li key={i}>
+                      {a.nivel}: {a.texto}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </Bloque>
+
+          <Bloque id="parte-14" titulo="14. Matriz de prioridades" href={`/empresarial/prioridades${q}`} vacio={!hayPrioridades} intro={INTRO_PRIORIDADES}>
+            {GRUPOS_PRIORIDAD.map((g) => {
+              const dentro = calcPri.filter((x) => !x.hecha && x.grupo === g.clave)
+              if (dentro.length === 0) return null
+              return (
+                <div key={g.clave} className="break-inside-avoid">
+                  <p className="font-semibold">
+                    {g.titulo} <span className="text-xs font-normal text-[#6B5A4F]">— {g.ayuda}</span>
+                  </p>
+                  <ol className="mt-1 space-y-1 text-sm">
+                    {dentro.map((x) => {
+                      const original = tareasPri.find((y) => y.id === x.id)
+                      return (
+                        <li key={x.id}>
+                          {x.texto}
+                          <span className="block text-xs text-[#6B5A4F]">
+                            Ayuda {x.impacto} · Esfuerzo {x.esfuerzo} · Urgencia {x.urgencia}
+                            {original?.responsable ? ` · Responsable: ${original.responsable}` : ''}
+                            {original?.fecha ? ` · Para: ${original.fecha}` : ''}
+                          </span>
+                        </li>
+                      )
+                    })}
+                  </ol>
+                </div>
+              )
+            })}
+            {calcPri.some((x) => x.hecha) && (
+              <p className="text-sm">
+                <span className="font-semibold">Ya hechas:</span> {calcPri.filter((x) => x.hecha).map((x) => x.texto).join('; ')}
+              </p>
+            )}
           </Bloque>
 
           <p className="mt-10 border-t border-[#E7DCCB] pt-3 text-xs text-[#6B5A4F]">

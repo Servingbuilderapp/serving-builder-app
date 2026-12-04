@@ -221,3 +221,10 @@ export function precioParaMargen(costoCompleto: number | null, margenPct: number
   if (costoCompleto === null || margenPct < 0 || margenPct >= 100) return null
   return costoCompleto / (1 - margenPct / 100)
 }
+
+/** Texto fijo para el Documento final: qué es este tema y por qué importa. */
+export const INTRO_COSTEO = {
+  que: 'El costeo calcula cuánto cuesta de verdad cada producto o servicio: lo que se gasta cada vez que se vende una unidad, más la parte que le toca de los costos fijos del mes. Con eso se ve cuánto deja cada venta y cuánto hay que vender para no perder.',
+  porque:
+    'Muchos negocios fijan el precio sin saber cuánto les cuesta producir. Conocer el costo completo evita vender con pérdida sin darse cuenta y muestra a partir de qué precio el negocio se sostiene.',
+}
