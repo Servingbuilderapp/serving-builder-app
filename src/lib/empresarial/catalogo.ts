@@ -28,7 +28,7 @@ export const MATRICES: Matriz[] = [
   { clave: 'propuesta', titulo: 'Propuesta de Valor', grupo: 'Negocio', plan: 'sencillo', ruta: '/empresarial/propuesta', ayuda: 'Por qué te elegirían a ti.' },
   { clave: 'metas', titulo: 'Tablero de Metas', grupo: 'Productividad', plan: 'sencillo', ruta: '/empresarial/metas', ayuda: 'Qué quieres lograr y cómo vas.' },
   { clave: 'flujo', titulo: 'Flujo de Caja a 12 meses', grupo: 'Finanzas', plan: 'sencillo', ruta: '/empresarial/calculadoras/flujo-caja', ayuda: 'En qué mes te quedas sin plata.' },
-  { clave: 'costeo', titulo: 'Costeo', grupo: 'Finanzas', plan: 'sencillo', ruta: null, ayuda: 'Cuánto te cuesta lo que vendes.' },
+  { clave: 'costeo', titulo: 'Costeo', grupo: 'Finanzas', plan: 'sencillo', ruta: '/empresarial/costeo', ayuda: 'Cuánto te cuesta lo que vendes.' },
   { clave: 'prioridades', titulo: 'Matriz de Prioridades', grupo: 'Productividad', plan: 'sencillo', ruta: null, ayuda: 'Qué hacer primero.' },
   { clave: 'riesgos', titulo: 'Termómetro de Riesgos', grupo: 'Personas y riesgos', plan: 'sencillo', ruta: '/empresarial/riesgos', ayuda: 'Qué podría salir mal y qué harás.' },
   // Solo Completo (19)
