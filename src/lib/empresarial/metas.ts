@@ -187,3 +187,10 @@ export function revisarMeta(items: ItemMeta[]): Revision[] {
     { clave: 'firme', texto: 'Nada queda como supuesto o pendiente.', cumple: v.length > 0 && v.every((i) => i.condicion !== 'supuesto' && i.condicion !== 'pendiente'), obligatorio: false, ayuda: 'Comprueba esos datos con números reales.' },
   ]
 }
+
+/** Texto fijo para el Documento final: qué es este tema y por qué importa. */
+export const INTRO_METAS = {
+  que: 'El tablero de metas dice qué quiere lograr el proyecto a 3, 6 y 12 meses, cómo se va a medir cada meta, de dónde se parte, cuál es el primer paso y qué podría frenar el avance.',
+  porque:
+    'Una meta sin medida ni punto de partida no se puede revisar. Escribirlas con plazo permite saber si se avanza, qué hacer primero y qué obstáculos atender antes de que aparezcan.',
+}

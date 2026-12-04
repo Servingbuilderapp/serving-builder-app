@@ -30,6 +30,8 @@ import {
 import { BASES_REPARTO, INTRO_COSTEO, alertasCosteo, calcularCosteo, type ItemCosteo, type ProductoCosteo } from '@/lib/empresarial/costeo'
 import { GRUPOS as GRUPOS_PRIORIDAD, INTRO_PRIORIDADES, calcularPrioridades, type Tarea } from '@/lib/empresarial/prioridades'
 import type { Condicion } from '@/lib/empresarial/formulacion'
+import type { NumeroGrupo } from '@/lib/empresarial/cliente'
+import { INTRO_METAS, PARTES_META, alertasMeta, lecturaMeta, llenosMeta, nombreHorizonte, resultadosMeta, type ItemMeta, type ParteMeta } from '@/lib/empresarial/metas'
 
 export const dynamic = 'force-dynamic'
 
@@ -188,12 +190,27 @@ export default async function DocumentoPage({ searchParams }: { searchParams: Pr
     supabase.from('sfpe_riesgos_items').select('categoria, texto, probabilidad, impacto, respuesta, plan, responsable, fuente, condicion').eq('proyecto_id', id).order('orden', { ascending: true }),
   ])
   // Costeo y Matriz de Prioridades (si las tablas aún no existen, quedan vacías y esas partes salen como pendientes).
-  const [cfgCosQ, prodCosQ, itemCosQ, tareasQ] = await Promise.all([
+  const [cfgCosQ, prodCosQ, itemCosQ, tareasQ, metasQ] = await Promise.all([
     supabase.from('sfpe_costeo').select('base_reparto').eq('proyecto_id', id).maybeSingle(),
     supabase.from('sfpe_costeo_productos').select('id, nombre, precio, unidades_mes, fuente, condicion').eq('proyecto_id', id).order('orden', { ascending: true }),
     supabase.from('sfpe_costeo_items').select('id, producto_id, tipo, concepto, categoria, valor, fuente, condicion').eq('proyecto_id', id).order('orden', { ascending: true }),
     supabase.from('sfpe_prioridades_items').select('id, texto, impacto, esfuerzo, urgencia, responsable, fecha_limite, hecha').eq('proyecto_id', id).order('orden', { ascending: true }),
+    supabase.from('sfpe_metas_items').select('id, grupo, parte, texto, peso, fuente, condicion').eq('proyecto_id', id).order('orden', { ascending: true }),
   ])
+  const itemsMet: ItemMeta[] = (metasQ.data ?? []).map((x) => ({
+    id: String(x.id),
+    grupo: Number(x.grupo) as NumeroGrupo,
+    parte: x.parte as ParteMeta,
+    texto: s(x.texto),
+    peso: String(x.peso ?? 3),
+    fuente: s(x.fuente),
+    condicion: x.condicion as Condicion,
+  }))
+  const llenosMet = llenosMeta(itemsMet)
+  const hayMetas = llenosMet.length > 0
+  const resMet = resultadosMeta(itemsMet)
+  const lecMet = lecturaMeta(itemsMet)
+  const alertasMet = alertasMeta(itemsMet)
   const productosCos: ProductoCosteo[] = (prodCosQ.data ?? []).map((x) => ({
     id: String(x.id),
     nombre: s(x.nombre),
@@ -363,6 +380,7 @@ export default async function DocumentoPage({ searchParams }: { searchParams: Pr
     riesgosOrd.length > 0,
     hayCosteo,
     hayPrioridades,
+    hayMetas,
   ].filter(Boolean).length
   const hayTam = t?.tam_valor != null && t?.sam_valor != null && t?.som_valor != null && gasto !== null
   const precioN = p?.precio != null ? Number(p.precio) : null
@@ -391,6 +409,7 @@ export default async function DocumentoPage({ searchParams }: { searchParams: Pr
     { n: 12, titulo: 'Termómetro de riesgos', hecho: riesgosOrd.length > 0 },
     { n: 13, titulo: 'Costeo', hecho: hayCosteo },
     { n: 14, titulo: 'Matriz de prioridades', hecho: hayPrioridades },
+    { n: 15, titulo: 'Tablero de metas', hecho: hayMetas },
   ]
 
   return (
@@ -437,7 +456,7 @@ export default async function DocumentoPage({ searchParams }: { searchParams: Pr
             utilidadMes={r ? r.utilidadMes : null}
             recuperacion={r ? formatoMeses(r.mesesRecuperacion) : '—'}
             completos={completos}
-            total={14}
+            total={15}
             interno={balanceDofa.interno}
             externo={balanceDofa.externo}
             embudo={hayTam ? [
@@ -1010,6 +1029,54 @@ export default async function DocumentoPage({ searchParams }: { searchParams: Pr
               <p className="text-sm">
                 <span className="font-semibold">Ya hechas:</span> {calcPri.filter((x) => x.hecha).map((x) => x.texto).join('; ')}
               </p>
+            )}
+          </Bloque>
+
+          <Bloque id="parte-15" titulo="15. Tablero de metas" href={`/empresarial/metas${q}`} vacio={!hayMetas} intro={INTRO_METAS}>
+            {resMet.map((rm) => (
+              <div key={rm.grupo} className="break-inside-avoid">
+                <p className="font-semibold">{nombreHorizonte(rm.grupo)}</p>
+                <p className="text-xs text-[#6B5A4F]">
+                  Qué tan claras: {rm.claras} de 100 · Qué tan listo para arrancar: {rm.listas} de 100 · Qué tan despejado el camino: {rm.despejado} de 100
+                </p>
+                {PARTES_META.map((pm) => {
+                  const dentro = llenosMet.filter((x) => x.grupo === rm.grupo && x.parte === pm.clave)
+                  if (dentro.length === 0) return null
+                  return (
+                    <div key={pm.clave} className="mt-2">
+                      <p className="text-sm font-semibold">{pm.titulo}</p>
+                      <ul className="list-disc space-y-0.5 pl-5 text-sm">
+                        {dentro.map((x) => (
+                          <li key={x.id}>
+                            {x.texto}
+                            <span className="text-xs text-[#6B5A4F]">
+                              {' '}
+                              · Fuente: {x.fuente || 'sin fuente'} ({etiquetaCondicion(x.condicion)})
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )
+                })}
+              </div>
+            ))}
+            {lecMet.map((l, i) => (
+              <p key={i}>
+                <span className="font-semibold">{l.titulo}:</span> {l.texto}
+              </p>
+            ))}
+            {alertasMet.length > 0 && (
+              <div className="text-sm">
+                <p className="font-semibold">Avisos:</p>
+                <ul className="list-disc pl-5">
+                  {alertasMet.map((a, i) => (
+                    <li key={i}>
+                      {a.nivel}: {a.texto}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
           </Bloque>
 
