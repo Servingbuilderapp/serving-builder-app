@@ -27,6 +27,13 @@ import {
   ANEXO_EMPRENDEDOR,
   anexoEmprendedorConAliado,
 } from '@/lib/planEmprendedor'
+import {
+  PLAN_IMPULSO,
+  NOMBRE_PLAN_IMPULSO,
+  MONTO_IMPULSO_COP,
+  INCLUYE_IMPULSO,
+  ANEXO_IMPULSO,
+} from '@/lib/planImpulso'
 
 const TASA_COP_POR_USD = 3493 // Actualizar periódicamente según la TRM del día
 
@@ -63,6 +70,12 @@ const PLANES: Record<
       '1 mes de cortesía (de 3 a 4 meses) si no se consiguen convocatorias acordes',
       'Atención prioritaria',
     ],
+  },
+  [PLAN_IMPULSO]: {
+    nombre: NOMBRE_PLAN_IMPULSO,
+    montoCop: MONTO_IMPULSO_COP,
+    resumen: 'Tu proyecto formulado y un mes de búsqueda de convocatorias, con una postulación por semana.',
+    incluye: INCLUYE_IMPULSO,
   },
   [PLAN_EMPRENDEDOR]: {
     nombre: NOMBRE_PLAN_EMPRENDEDOR,
@@ -112,6 +125,7 @@ function ContratarContent() {
   const esFondoEmprender = planSlug === 'fondo_emprender'
   const debeElegirPlan = !planSlug
   const esEmprendedor = planSlug === PLAN_EMPRENDEDOR
+  const esImpulso = planSlug === PLAN_IMPULSO
 
   const plan = esFondoEmprender
     ? {
@@ -135,7 +149,10 @@ function ContratarContent() {
   const [verticalDiagnostico, setVerticalDiagnostico] = useState<string | null>(null)
   const [contratoLeido, setContratoLeido] = useState(false)
   // Cómo prefiere pagar el cliente en Colombia: en dos partes o todo de una vez.
-  const [formaPago, setFormaPago] = useState<'dos_cuotas' | 'una_vez'>('dos_cuotas')
+  // El Plan Impulso siempre se paga en un solo contado.
+  const [formaPago, setFormaPago] = useState<'dos_cuotas' | 'una_vez'>(
+    searchParams.get('plan') === PLAN_IMPULSO ? 'una_vez' : 'dos_cuotas'
+  )
 
   React.useEffect(() => {
     const guardado = sessionStorage.getItem('diagnostico_vertical_principal')
@@ -294,34 +311,11 @@ function ContratarContent() {
             })}
           </div>
 
-          <GlassCard className="p-7 flex flex-col md:flex-row md:items-center gap-5 justify-between ring-2 ring-color-accent-pink/30">
-            <div className="space-y-2">
-              <h3 className="text-xl font-black text-color-base-content">{NOMBRE_PLAN_EMPRENDEDOR}</h3>
-              <p className="text-sm font-bold text-color-base-content">
-                Solo para emprendedores, MiPymes y empresas sin empleados que no tienen los recursos para estructurar su proyecto.
-              </p>
-              <p className="text-color-base-content/60 text-sm">
-                Serving revisa tu solicitud antes de habilitar el pago. Dura un mes.
-              </p>
-              <div className="text-xl font-black text-color-primary">
-                {formatCOP(MONTO_EMPRENDEDOR_COP)}
-                <span className="text-xs font-bold text-color-base-content/50 ml-2">+ IVA</span>
-              </div>
-              <p className="text-xs font-bold text-color-base-content/60">
-                {desglosarPrecio(MONTO_EMPRENDEDOR_COP).totalConEtiqueta} · comisión de éxito del {COMISION_EMPRENDEDOR_PCT} %
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setPlanSlug(PLAN_EMPRENDEDOR)}
-              className="shrink-0 px-6 py-3 rounded-xl bg-color-primary text-white text-sm font-bold shadow-md hover:opacity-90 transition-opacity"
-            >
-              Solicitar este plan
-            </button>
-          </GlassCard>
-
           <GlassCard className="p-7 flex flex-col md:flex-row md:items-center gap-5 justify-between ring-2 ring-color-primary/30">
             <div className="space-y-2">
+              <p className="text-xs font-black uppercase tracking-widest text-color-primary">
+                ¿Te gusta, pero lo quieres pensar o no tienes el dinero ahora?
+              </p>
               <h3 className="text-xl font-black text-color-base-content">Quiero ver mi proyecto estructurado antes de pagar</h3>
               <p className="text-sm font-bold text-color-base-content">
                 Estructuramos tu proyecto, lo dejamos listo con las convocatorias que encajan con él y te lo mostramos terminado, antes de que pagues.
@@ -536,7 +530,11 @@ function ContratarContent() {
                   }}
                   className="text-xs text-[#1f1f1f] max-h-56 overflow-y-auto leading-relaxed pr-2 whitespace-pre-line border border-color-base-content/10 rounded-xl p-3 bg-white"
                 >
-                  {esEmprendedor ? textoContratoFinal + '\n\n' + anexoEmprendedorFinal : textoContratoFinal}
+                  {esEmprendedor
+                    ? textoContratoFinal + '\n\n' + anexoEmprendedorFinal
+                    : esImpulso
+                      ? textoContratoFinal + '\n\n' + ANEXO_IMPULSO
+                      : textoContratoFinal}
                 </div>
                 {!contratoLeido && (
                   <p className="text-[10px] text-amber-600 font-bold">
@@ -690,7 +688,7 @@ function ContratarContent() {
                       }
                       return (
                         <div className="mt-2 space-y-2">
-                          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('contratar.forma_pago_titulo')}>
+                          {!esImpulso && <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('contratar.forma_pago_titulo')}>
                             {([
                               { valor: 'dos_cuotas', clave: 'contratar.forma_pago_dos' },
                               { valor: 'una_vez', clave: 'contratar.forma_pago_una' },
@@ -710,7 +708,7 @@ function ContratarContent() {
                                 {t(op.clave)}
                               </button>
                             ))}
-                          </div>
+                          </div>}
                           {formaPago === 'una_vez' ? (
                             <p className="text-sm font-bold text-color-base-content">
                               {t('contratar.forma_pago_total')} {precio.totalTexto}

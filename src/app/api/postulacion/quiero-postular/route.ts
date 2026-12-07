@@ -19,9 +19,9 @@ const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env
 const DESTINOS = ['contacto@portalarquitecturadigital.com']
 
 // Cupo de postulaciones por semana según la modalidad (decisión del dueño, 30 oct 2026):
-// Estratégica ($12.000.000) = 1, Élite ($17.000.000) = 3. Cualquier otra = 1.
+// Impulso ($6.000.000) = 1, Estratégica ($12.000.000) = 1, Élite ($17.000.000) = 3. Cualquier otra = 1.
 // Pasado el cupo, el cliente puede pedir permiso y el equipo lo aprueba.
-const CUPO_SEMANAL: Record<string, number> = { esencial: 1, completo: 3 }
+const CUPO_SEMANAL: Record<string, number> = { esencial: 1, completo: 3, impulso: 1 }
 const CUPO_POR_DEFECTO = 1
 
 export async function POST(req: NextRequest) {

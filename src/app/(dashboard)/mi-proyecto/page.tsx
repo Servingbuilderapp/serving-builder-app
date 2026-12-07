@@ -13,6 +13,7 @@ import Link from 'next/link'
 import { Inbox } from 'lucide-react'
 import { redirect } from 'next/navigation'
 import { MODALIDADES_ESTRUCTURACION } from '@/lib/estructuracionMapping'
+import { PLAN_IMPULSO, NOMBRE_PLAN_IMPULSO } from '@/lib/planImpulso'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -128,6 +129,7 @@ async function contenidoMiProyecto(vista: ProyectoVisto) {
 
   const modalidad =
     MODALIDADES_ESTRUCTURACION.find((m) => m.id === String(proyecto.plan_pago || ''))?.nombre ||
+    (proyecto.plan_pago === PLAN_IMPULSO ? NOMBRE_PLAN_IMPULSO : null) ||
     null
 
   return (

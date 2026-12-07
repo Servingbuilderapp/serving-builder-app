@@ -3,6 +3,7 @@ import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { armarBotonBold } from '@/lib/bold'
 import { COBRO_EXTERIOR, desglosarPrecio } from '@/lib/mediosDePago'
 import { PLAN_EMPRENDEDOR } from '@/lib/planEmprendedor'
+import { PLAN_IMPULSO } from '@/lib/planImpulso'
 
 /**
  * Arma los datos firmados que necesita el botón de Bold para cobrar el
@@ -66,8 +67,9 @@ export async function POST(req: Request) {
     const precio = desglosarPrecio(proyecto.monto_solicitado_cop)
     // El cliente puede elegir pagar todo de una vez (pagoCompleto) o en dos
     // partes (por defecto: la mitad al firmar, la otra mitad la cobra el equipo).
-    // El plan Emprendedor siempre se paga completo (un solo pago, con IVA).
-    const pagaTodo = pagoCompleto === true || proyecto.plan_pago === PLAN_EMPRENDEDOR
+    // Los planes Emprendedor e Impulso siempre se pagan completos (un solo pago, con IVA).
+    const pagaTodo =
+      pagoCompleto === true || proyecto.plan_pago === PLAN_EMPRENDEDOR || proyecto.plan_pago === PLAN_IMPULSO
     const montoACobrar = pagaTodo || precio.anticipoConIva === 0 ? precio.total : precio.anticipoConIva
     if (!montoACobrar) {
       return NextResponse.json(

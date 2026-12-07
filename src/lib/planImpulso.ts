@@ -1,0 +1,55 @@
+/**
+ * PLAN IMPULSO — plan de un mes que se ofrece junto a la Estructuración
+ * Estratégica y la Estructuración Élite.
+ *
+ * Decidido el 7 de diciembre de 2026. Todo lo que define este plan vive aquí,
+ * en un solo sitio, para que lo vean igual el cliente y el equipo.
+ *
+ * - Identificador en la base de datos (plan_pago): 'impulso'.
+ * - Valor: $6.000.000 + IVA, un solo pago. Es la mitad de la Estratégica.
+ * - Duración: un mes. Sin mes de cortesía ni prórroga.
+ * - Postulaciones: 1 por semana, con varias convocatorias.
+ * - NO es avalado: no pide declaración ni prueba. Se paga como los demás.
+ * - Comisión de éxito: sigue la del contrato general (Cláusula 11). Si el
+ *   dueño define otra para este plan, se cambia en el anexo de abajo.
+ */
+
+export const PLAN_IMPULSO = 'impulso'
+export const NOMBRE_PLAN_IMPULSO = 'Plan Impulso'
+export const MONTO_IMPULSO_COP = 6000000 // + IVA
+export const MESES_IMPULSO = 1
+
+export const INCLUYE_IMPULSO = [
+  'Formulación completa de tu proyecto',
+  'Un mes de búsqueda de convocatorias',
+  'Una postulación por semana, con varias convocatorias',
+  'Encaje con los términos de referencia',
+  'Pago en un solo contado',
+]
+
+/**
+ * Anexo del contrato que SOLO se muestra y se firma con el Plan Impulso.
+ * Reemplaza lo que dice la Cláusula 7 del contrato general (condiciones del
+ * servicio, duración y forma de pago) únicamente para este plan. La comisión
+ * de éxito (Cláusula 11) no cambia. Conviene que un abogado lo revise.
+ */
+export const ANEXO_IMPULSO = `ANEXO 3 — CONDICIONES ESPECÍFICAS DEL PLAN IMPULSO
+
+Para quien contrata el Plan Impulso aplican las siguientes condiciones, que
+reemplazan lo establecido en la Cláusula 7 (condiciones del servicio,
+duración y forma de pago) únicamente para este plan:
+
+1. Alcance: formulación técnica del proyecto y un (1) mes de búsqueda, encaje
+   y acompañamiento para la postulación a convocatorias, con una (1)
+   postulación por semana. Cada semana se puede postular a varias
+   convocatorias que encajen con el proyecto.
+
+2. Duración: un (1) mes contado desde el pago. Este plan no tiene período
+   adicional de cortesía ni prórroga: al terminar el mes, el plan se cierra.
+
+3. Valor y forma de pago: $6.000.000 COP + IVA (19 %), es decir $7.140.000
+   COP en total, pagados en un solo contado.
+
+4. Todo lo demás del contrato (comisión de éxito, tratamiento de datos
+   personales, alcance y límite de la responsabilidad, veracidad de la
+   información) sigue igual.`

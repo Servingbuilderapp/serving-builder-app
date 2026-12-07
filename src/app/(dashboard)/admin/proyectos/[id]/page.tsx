@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { FichaProyecto, type AreaFicha } from '@/components/panel/FichaProyecto'
 import { pasosDelMotor, PASOS_POR_AREA } from '@/lib/pasosDelMotor'
 import { MODALIDADES_ESTRUCTURACION } from '@/lib/estructuracionMapping'
+import { PLAN_IMPULSO, NOMBRE_PLAN_IMPULSO } from '@/lib/planImpulso'
 
 export const dynamic = 'force-dynamic'
 
@@ -118,6 +119,7 @@ export default async function FichaProyectoPage({
         correoCliente: proyecto.correo_cliente || 'Sin correo',
         modalidad:
           MODALIDADES_ESTRUCTURACION.find((m) => m.id === String(proyecto.plan_pago || ''))?.nombre ||
+    (proyecto.plan_pago === PLAN_IMPULSO ? NOMBRE_PLAN_IMPULSO : null) ||
           'Sin modalidad registrada',
         creado: proyecto.created_at
           ? new Date(proyecto.created_at).toLocaleDateString('es-CO', {
