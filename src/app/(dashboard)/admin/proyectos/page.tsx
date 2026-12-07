@@ -8,6 +8,7 @@ import { Eye, Search } from 'lucide-react'
 import { MarcarPagadoButton } from '@/components/admin/MarcarPagadoButton'
 import { AvalEmprendedorButtons } from '@/components/admin/AvalEmprendedorButtons'
 import { MarcarCanalButton } from '@/components/admin/MarcarCanalButton'
+import { VistaPreviaButtons } from '@/components/admin/VistaPreviaButtons'
 
 export const dynamic = 'force-dynamic'
 
@@ -75,6 +76,22 @@ export default async function AdminProyectosPage({
     .from('proyectos_clientes_serving')
     .select('id, nombre_cliente, correo_cliente, telefono_whatsapp, nombre_iniciativa, plan_pago, monto_solicitado_cop, monto_solicitado_usd, estado_actual, pasarela_pago, canal_origen, created_at')
     .order('created_at', { ascending: false })
+
+  // Reloj de la vista previa: va en una consulta aparte para que, si todavía no se corrió
+  // supabase_migration_vista_previa.sql, la lista de proyectos siga funcionando.
+  const relojVistaPrevia = new Map<string, { estado: string | null; agendar: string | null; decidir: string | null }>()
+  {
+    const { data: reloj } = await supabase
+      .from('proyectos_clientes_serving')
+      .select('id, vista_previa_estado, vista_previa_agendar_hasta, vista_previa_decidir_hasta')
+    for (const r of reloj || []) {
+      relojVistaPrevia.set(String(r.id), {
+        estado: r.vista_previa_estado ?? null,
+        agendar: r.vista_previa_agendar_hasta ?? null,
+        decidir: r.vista_previa_decidir_hasta ?? null,
+      })
+    }
+  }
 
   const todosLosProyectos = proyectos || []
   const totalPruebas = todosLosProyectos.filter((p) => esProyectoDePrueba(p.correo_cliente)).length
@@ -218,6 +235,14 @@ export default async function AdminProyectosPage({
                         <div className="flex flex-wrap justify-end gap-1.5">
                           {p.estado_actual === 'pendiente_aval' && (
                             <AvalEmprendedorButtons proyectoId={p.id} />
+                          )}
+                          {p.estado_actual === 'pendiente_pago' && (
+                            <VistaPreviaButtons
+                              proyectoId={p.id}
+                              estado={relojVistaPrevia.get(String(p.id))?.estado ?? null}
+                              agendarHasta={relojVistaPrevia.get(String(p.id))?.agendar ?? null}
+                              decidirHasta={relojVistaPrevia.get(String(p.id))?.decidir ?? null}
+                            />
                           )}
                           {p.estado_actual !== 'pagado' && p.estado_actual !== 'pendiente_aval' && p.estado_actual !== 'aval_rechazado' && (
                             <MarcarPagadoButton proyectoId={p.id} />
