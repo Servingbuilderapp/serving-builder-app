@@ -6,6 +6,7 @@ import {
 } from '@/lib/comisionExito'
 import { TEXTO_CLAUSULA_REPLICA, TITULO_CLAUSULA_REPLICA } from '@/lib/clausulaReplica'
 import { TEXTO_COMPROMISO, TITULO_COMPROMISO } from '@/lib/compromisoCliente'
+import { TEXTO_CLAUSULA_VISTA_PREVIA, TITULO_CLAUSULA_VISTA_PREVIA } from '@/lib/clausulaVistaPrevia'
 
 /**
  * Texto legal del contrato de Estructuración (habeas data + términos).
@@ -190,6 +191,9 @@ ${TEXTO_CLAUSULA_REPLICA}
 
 14. ${TITULO_COMPROMISO.toUpperCase()}
 ${TEXTO_COMPROMISO}
+
+15. ${TITULO_CLAUSULA_VISTA_PREVIA.toUpperCase()}
+${TEXTO_CLAUSULA_VISTA_PREVIA}
 
 Al marcar la casilla de aceptación, usted confirma que ha leído y acepta
 este documento en su totalidad, y que dicha aceptación, junto con la fecha,
