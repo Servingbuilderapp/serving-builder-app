@@ -378,7 +378,11 @@ export function DiagnosticoGratuito() {
 
         {step === 4 && resultado && (
           <>
-            <ResultadoDiagnosticoVista resultado={resultado} nombreProyecto={formData.nombreProyecto} />
+            <ResultadoDiagnosticoVista
+              resultado={resultado}
+              nombreProyecto={formData.nombreProyecto}
+              acceso={resultado.codigoAcceso ? { codigo: resultado.codigoAcceso, email: formData.email } : undefined}
+            />
             {resultado.codigoAcceso && (
               <div className="mt-8 p-6 rounded-3xl bg-color-primary/5 border border-color-primary/20 space-y-3">
                 <h5 className="text-sm font-black uppercase tracking-wider text-color-primary">Tu enlace personal</h5>

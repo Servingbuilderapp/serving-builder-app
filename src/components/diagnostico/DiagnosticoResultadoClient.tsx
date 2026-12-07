@@ -73,7 +73,7 @@ export function DiagnosticoResultadoClient({ codigo }: { codigo: string }) {
               </button>
             </form>
           ) : (
-            <ResultadoDiagnosticoVista resultado={resultado} nombreProyecto={nombreProyecto} />
+            <ResultadoDiagnosticoVista resultado={resultado} nombreProyecto={nombreProyecto} acceso={{ codigo, email }} />
           )}
         </GlassCard>
       </div>

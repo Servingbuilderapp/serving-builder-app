@@ -53,6 +53,22 @@ const TIPOS_POR_SOLICITANTE: Record<string, string[]> = {
   'asociación o cooperativa': ['cooperativa', 'esal'],
   'consorcio o unión temporal': ['consorcio'],
   'entidad pública': ['entidad_publica'],
+  // Opciones del diagnóstico gratuito ("Tipo de organización").
+  'ong o fundación': ['ong', 'fundacion', 'esal'],
+  empresa: ['empresa', 'empresa_social'],
+  emprendimiento: ['persona_natural', 'empresa'],
+  'cooperativa o asociación': ['cooperativa', 'esal'],
+  'institución educativa o de investigación': ['universidad', 'centro_investigacion'],
+}
+
+/** Los tipos de los pliegos que corresponden a un tipo de solicitante (vacío si no lo reconocemos). */
+export function tiposDelSolicitante(tipoSolicitante: string | null | undefined): string[] {
+  return tipoSolicitante ? TIPOS_POR_SOLICITANTE[tipoSolicitante.trim().toLowerCase()] || [] : []
+}
+
+/** Nombre sencillo de un tipo de postulante de los pliegos ("esal" → "entidad sin ánimo de lucro"). */
+export function nombreTipoPostulante(tipo: string): string {
+  return NOMBRE_TIPO[tipo] || tipo
 }
 
 const NOMBRE_TIPO: Record<string, string> = {

@@ -9,6 +9,7 @@ import { CRITERIOS_ADN } from '@/lib/relojProyecto'
 import { LAS_SIETE_COSAS_CLAVE } from '@/lib/sieteCosasClave'
 import type { DiagnosticoResultadoV2 } from '@/app/api/diagnostico-v2/route'
 import { descargarComoWord, guardarComoPdf } from '@/lib/descargarDocumento'
+import { VeredictoAntesDePagar } from '@/components/diagnostico/VeredictoAntesDePagar'
 
 /**
  * El resultado completo del diagnóstico (rueda, sectores, mecanismos, brechas, ruta y nota
@@ -19,10 +20,13 @@ export function ResultadoDiagnosticoVista({
   resultado,
   nombreProyecto,
   mostrarCierre = true,
+  acceso,
 }: {
   resultado: DiagnosticoResultadoV2
   nombreProyecto: string
   mostrarCierre?: boolean
+  /** Código y correo del diagnóstico: con ellos se muestra el veredicto de elegibilidad antes de pagar. */
+  acceso?: { codigo: string; email: string }
 }) {
   const [verNotaConcepto, setVerNotaConcepto] = useState(false)
 
@@ -165,6 +169,8 @@ export function ResultadoDiagnosticoVista({
                 </button>
               </div>
             </div>
+
+            {mostrarCierre && acceso && <VeredictoAntesDePagar codigo={acceso.codigo} email={acceso.email} />}
 
             {mostrarCierre && (
             <div className="p-6 md:p-8 rounded-3xl bg-[#153F55] border-2 border-[#B08D57]/70 space-y-5">
