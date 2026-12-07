@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { PLAN_EMPRENDEDOR, MONTO_EMPRENDEDOR_COP, ESTADO_PENDIENTE_AVAL } from '@/lib/planEmprendedor'
-import { PLAN_RECONSTRUIR, MONTO_RECONSTRUIR_COP } from '@/lib/planReconstruir'
+import { PLAN_RECONSTRUIR, MONTO_RECONSTRUIR_COP, COMISION_RECONSTRUIR_PCT } from '@/lib/planReconstruir'
 import { COBRO_EXTERIOR } from '@/lib/mediosDePago'
 import { buscarAliado } from '@/lib/aliados'
 
@@ -64,7 +64,8 @@ export async function POST(req: Request) {
       aceptado: true,
       fecha: new Date().toISOString(),
       ip,
-      ...(aliado ? { codigo_aliado: aliado.codigo, porcentaje_exito_pactado: aliado.porcentaje } : {}),
+      ...(aliado ? { codigo_aliado: aliado.codigo, porcentaje_exito_pactado: esReconstruir ? COMISION_RECONSTRUIR_PCT : aliado.porcentaje } : {}),
+      ...(esReconstruir ? { porcentaje_exito_pactado: COMISION_RECONSTRUIR_PCT } : {}),
       autoriza_datos_personales: true,
       ...(esEmprendedor ? { declaracion_bajos_recursos: true } : {}),
       ...(esReconstruir ? { declaracion_crisis: true } : {}),
@@ -123,7 +124,8 @@ export async function POST(req: Request) {
         contrato_firmado: true,
         firma_digital: firmaDigital,
         pasarela_pago: pais === 'colombia' ? 'Manual' : 'Bold USD',
-        ...(aliado ? { codigo_aliado: aliado.codigo, porcentaje_exito_pactado: aliado.porcentaje } : {}),
+        ...(aliado ? { codigo_aliado: aliado.codigo, porcentaje_exito_pactado: esReconstruir ? COMISION_RECONSTRUIR_PCT : aliado.porcentaje } : {}),
+        ...(esReconstruir ? { porcentaje_exito_pactado: COMISION_RECONSTRUIR_PCT } : {}),
       })
       .select('id')
       .single()

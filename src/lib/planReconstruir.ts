@@ -12,14 +12,15 @@
  * - Valor: $2.000.000 + IVA, un solo pago. Duración: un mes, sin prórroga.
  * - Después de aprobar o rechazar se BORRA la prueba (son datos sensibles);
  *   solo queda el registro de la decisión.
- * - Comisión de éxito: sigue la del contrato general (Cláusula 11), hasta que
- *   el dueño defina otra.
+ * - Comisión de éxito: solo 3 % (decidido el 7 dic 2026, por justicia con quien
+ *   vivió una crisis). Aplica aunque el cliente llegue con código de aliado.
  */
 
 export const PLAN_RECONSTRUIR = 'reconstruir'
 export const NOMBRE_PLAN_RECONSTRUIR = 'Plan Reconstruir'
 export const MONTO_RECONSTRUIR_COP = 2000000 // + IVA
 export const MESES_RECONSTRUIR = 1
+export const COMISION_RECONSTRUIR_PCT = 3
 
 export const INCLUYE_RECONSTRUIR = [
   'Formulación completa de tu proyecto',
@@ -44,7 +45,8 @@ export const ANEXO_RECONSTRUIR = `ANEXO 4 — CONDICIONES ESPECÍFICAS DEL PLAN 
 
 Para quien contrata el Plan Reconstruir aplican las siguientes condiciones,
 que reemplazan lo establecido en la Cláusula 7 (condiciones del servicio,
-duración y forma de pago) únicamente para este plan:
+duración y forma de pago) y en la Cláusula 11 (comisión de éxito general)
+únicamente para este plan:
 
 1. Quién puede contratarlo: personas que vivieron una crisis, como un
    terremoto, una pérdida o un incendio, y que pueden demostrarlo con una
@@ -64,6 +66,11 @@ duración y forma de pago) únicamente para este plan:
 4. Valor y forma de pago: $2.000.000 COP + IVA (19 %), es decir $2.380.000
    COP en total, pagados en un solo contado, una vez aprobada la solicitud.
 
-5. Todo lo demás del contrato (comisión de éxito, tratamiento de datos
-   personales, alcance y límite de la responsabilidad, veracidad de la
-   información) sigue igual.`
+5. Comisión de éxito: en caso de que el proyecto sea aprobado y reciba
+   desembolso, el cliente reconocerá una comisión de éxito de solo el
+   ${COMISION_RECONSTRUIR_PCT} % sobre el monto efectivamente desembolsado, exigible y pagadera
+   bajo las mismas condiciones de plazo de la Cláusula 11. Este porcentaje
+   aplica aunque el cliente haya llegado con un código de aliado.
+
+6. Todo lo demás del contrato (tratamiento de datos personales, alcance y
+   límite de la responsabilidad, veracidad de la información) sigue igual.`
