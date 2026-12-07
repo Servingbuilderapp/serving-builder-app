@@ -5,6 +5,7 @@ import { FileText, CheckCircle2, Lock, Shield, ArrowRight, ArrowLeft } from 'luc
 import { GlowButton } from '@/components/ui/GlowButton'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { PlanSeleccionado } from './PlanSelector'
+import { ResumenContrato } from '@/components/landing/ResumenContrato'
 import {
   ESCALA_EXITO_GENERAL,
   TEXTO_CONVERSION_EXITO,
@@ -79,6 +80,8 @@ export function ContratoDigitalModal({ plan, onContratoFirmado, onBack }: Contra
             Firma Encriptada con SSL
           </div>
         </div>
+
+        <ResumenContrato />
 
         {/* Visor de Contrato Legible */}
         <div className="bg-[#153F55] p-6 rounded-2xl border border-color-base-300 h-64 overflow-y-auto space-y-4 text-xs text-color-base-content/85 leading-relaxed font-sans shadow-inner">

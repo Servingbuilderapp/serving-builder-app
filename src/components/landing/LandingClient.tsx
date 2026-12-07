@@ -33,6 +33,7 @@ import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher'
 import { Ayuda } from '@/components/ui/Ayuda'
 import { CaminoFinanciacion } from '@/components/landing/CaminoFinanciacion'
 import { FichasTips } from '@/components/landing/FichasTips'
+import { ExplicacionIaYEquipo } from '@/components/landing/ExplicacionIaYEquipo'
 import { EntradaDosCaminos } from '@/components/landing/EntradaDosCaminos'
 import { EnlaceConAcceso, ProveedorAcceso } from '@/components/landing/AccesoDiagnostico'
 
@@ -983,6 +984,10 @@ export function LandingClient({ user, modo = 'portada' }: LandingClientProps) {
               </div>
               </Aparece>
             ))}
+          </div>
+
+          <div className="mt-14">
+            <ExplicacionIaYEquipo tono="oscuro" />
           </div>
 
           <div className="relative mt-12 grid lg:grid-cols-12 gap-8 items-center overflow-hidden rounded-3xl bg-gradient-to-br from-[#153F55] via-[#0E2B3B] to-[#1A4D68] p-8 lg:p-10 shadow-[0_30px_70px_-30px_rgba(0,0,0,0.5)]">

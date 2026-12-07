@@ -12,6 +12,9 @@ import { cn } from '@/lib/utils'
 import { useTranslation } from '@/hooks/useTranslation'
 import { BotonPagoBold } from '@/components/pagos/BotonPagoBold'
 import { AcompanamientoPostGane } from '@/components/estructuracion/AcompanamientoPostGane'
+import { ExplicacionIaYEquipo } from '@/components/landing/ExplicacionIaYEquipo'
+import { CobroEnDosCuadros } from '@/components/landing/CobroEnDosCuadros'
+import { ResumenContrato } from '@/components/landing/ResumenContrato'
 import { SubirDocumentoAlFirmar } from '@/components/estructuracion/SubirDocumentoAlFirmar'
 
 import {
@@ -341,6 +344,10 @@ function ContratarContent() {
             </button>
           </GlassCard>
 
+          <CobroEnDosCuadros />
+
+          <ExplicacionIaYEquipo tono="oscuro" />
+
           <AcompanamientoPostGane />
         </div>
       </div>
@@ -488,6 +495,8 @@ function ContratarContent() {
                   </label>
                 </div>
               )}
+
+              <ResumenContrato />
 
               <div className="p-5 rounded-2xl bg-color-base-content/5 border border-color-base-content/10 space-y-3">
                 <h4 className="text-xs font-black uppercase tracking-widest text-[#1f1f1f]">
