@@ -75,6 +75,10 @@
     {
       "path": "/api/vista-previa-vencidas",
       "schedule": "0 10 * * *"
+    },
+    {
+      "path": "/api/membresias/informe-mensual",
+      "schedule": "40 13 * * *"
     }
   ]
 }

@@ -31,6 +31,7 @@ import {
   Gift,
   Fan,
   Eye,
+  FileText,
 } from 'lucide-react'
 import { Ayuda } from '@/components/ui/Ayuda'
 
@@ -81,6 +82,7 @@ const SECCIONES_CLIENTE: Seccion[] = [
       { nombre: 'App de Ideas', href: '/ideas', icono: Lightbulb },
       { nombre: 'Academia', href: '/academia', icono: GraduationCap },
       { nombre: 'Mi membresía', href: '/mi-membresia', icono: Crown },
+      { nombre: 'Mi informe del mes', href: '/mi-informe', icono: FileText },
       { nombre: 'Calificación final', href: '/calificacion', icono: CheckSquare },
       { nombre: 'A tu medida', href: '/a-tu-medida', icono: Search },
       { nombre: 'Ventajas del mes', href: '/convocatorias-del-mes', icono: Radar },
