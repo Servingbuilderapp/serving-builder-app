@@ -70,6 +70,7 @@ const SECCIONES_CLIENTE: Seccion[] = [
       { nombre: 'Mi proyecto', href: '/mi-proyecto', icono: ListChecks },
       { nombre: 'Convocatorias para ti', href: '/mis-convocatorias', icono: Target },
       { nombre: 'Lo que me piden', href: '/pendientes', icono: Inbox },
+      { nombre: 'Mi informe de la semana', href: '/mi-informe-semanal', icono: FileText },
       { nombre: 'Mis documentos', href: '/mis-documentos', icono: FolderOpen },
     ],
   },

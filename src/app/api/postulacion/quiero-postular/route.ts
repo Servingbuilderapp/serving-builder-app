@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { motorAutorizado } from '@/lib/candadoMotores'
 import { prepararPostulacion } from '@/lib/motorPostulacion'
 import { buildEmailTemplate, sendEmail } from '@/lib/email'
+import { cupoSemanalDelPlan } from '@/lib/cupoPostulaciones'
 
 // Preparar la postulación hace varias consultas al modelo seguidas.
 export const maxDuration = 180
@@ -17,12 +18,6 @@ export const maxDuration = 180
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
 const DESTINOS = ['contacto@portalarquitecturadigital.com']
-
-// Cupo de postulaciones por semana según la modalidad (decisión del dueño, 30 oct 2026):
-// Impulso ($6.000.000) = 1, Estratégica ($12.000.000) = 1, Élite ($17.000.000) = 3. Cualquier otra = 1.
-// Pasado el cupo, el cliente puede pedir permiso y el equipo lo aprueba.
-const CUPO_SEMANAL: Record<string, number> = { esencial: 1, completo: 3, impulso: 1, reconstruir: 1 }
-const CUPO_POR_DEFECTO = 1
 
 export async function POST(req: NextRequest) {
   try {
@@ -105,7 +100,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Cupo de la semana: si ya lo usó, no se prepara sola; puede pedir permiso.
-    const cupo = CUPO_SEMANAL[proyecto.plan_pago || ''] ?? CUPO_POR_DEFECTO
+    const cupo = cupoSemanalDelPlan(proyecto.plan_pago)
     const hace7Dias = new Date(Date.now() - 7 * 86400000).toISOString()
     const { count: usadas } = await supabase
       .from('postulaciones')

@@ -79,6 +79,10 @@
     {
       "path": "/api/membresias/informe-mensual",
       "schedule": "40 13 * * *"
+    },
+    {
+      "path": "/api/informe-semanal",
+      "schedule": "50 13 * * 1"
     }
   ]
 }
