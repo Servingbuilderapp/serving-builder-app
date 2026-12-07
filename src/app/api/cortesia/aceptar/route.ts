@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { arrancarEstructuracion } from '@/lib/arrancarEstructuracion'
+import { esLaboratorio, type UsoDelCaso } from '@/lib/laboratorio'
 
 /** El cliente acepta las condiciones de su cortesía: el proyecto queda activo. */
 export async function POST(req: NextRequest) {
@@ -21,13 +22,21 @@ export async function POST(req: NextRequest) {
 
     const { data: cort } = await supabaseAdmin
       .from('cortesias')
-      .select('id, proyecto_id, nombre, acepto_en, comision_pct, dias, inicia_en')
+      .select('id, proyecto_id, nombre, acepto_en, comision_pct, dias, inicia_en, origen')
       .ilike('correo', correo)
       .order('created_at', { ascending: false })
       .limit(1)
-      .maybeSingle<{ id: string; proyecto_id: string | null; nombre: string | null; acepto_en: string | null; comision_pct: number; dias: number; inicia_en: string | null }>()
+      .maybeSingle<{ id: string; proyecto_id: string | null; nombre: string | null; acepto_en: string | null; comision_pct: number; dias: number; inicia_en: string | null; origen: string | null }>()
     if (!cort || !cort.proyecto_id) return NextResponse.json({ error: 'No encontramos tu invitación.' }, { status: 404 })
     if (cort.acepto_en) return NextResponse.json({ success: true })
+
+    // Laboratorio: tiene que elegir si su caso se muestra con su nombre o sin él.
+    const laboratorio = esLaboratorio(cort.origen)
+    const usoCaso: UsoDelCaso | null =
+      cuerpo?.usoCaso === 'con_nombre' || cuerpo?.usoCaso === 'sin_nombre' ? cuerpo.usoCaso : null
+    if (laboratorio && !usoCaso) {
+      return NextResponse.json({ error: 'Elige si tu caso se puede mostrar con tu nombre o sin él.' }, { status: 400 })
+    }
 
     const ip = (req.headers.get('x-forwarded-for') || 'desconocida').split(',')[0].trim()
     const ahora = new Date().toISOString()
@@ -42,7 +51,16 @@ export async function POST(req: NextRequest) {
       .update({
         estado_actual: 'pagado',
         contrato_firmado: true,
-        firma_digital: { nombre: cort.nombre, aceptado: true, fecha: ahora, ip, tipo: 'cortesia', comision_pct: cort.comision_pct, autoriza_datos_personales: true },
+        firma_digital: {
+          nombre: cort.nombre,
+          aceptado: true,
+          fecha: ahora,
+          ip,
+          tipo: laboratorio ? 'laboratorio' : 'cortesia',
+          comision_pct: cort.comision_pct,
+          autoriza_datos_personales: true,
+          ...(laboratorio ? { uso_del_caso: usoCaso, acepta_testimonios: true, postulaciones_incluidas: 1 } : {}),
+        },
       })
       .eq('id', cort.proyecto_id)
 

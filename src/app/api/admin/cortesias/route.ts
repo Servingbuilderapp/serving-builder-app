@@ -1,11 +1,9 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { esEquipoServing } from '@/lib/guardiaEquipo'
-import {
-  COMISION_CORTESIA_POR_DEFECTO,
-  DIAS_CORTESIA_POR_DEFECTO,
-  ESTADO_PROYECTO_CORTESIA_PENDIENTE,
-} from '@/lib/cortesias'
+import { COMISION_CORTESIA_POR_DEFECTO, DIAS_CORTESIA_POR_DEFECTO } from '@/lib/cortesias'
+import { crearCortesia, claveTemporal } from '@/lib/crearCortesia'
+import { esLaboratorio } from '@/lib/laboratorio'
 
 /**
  * Cortesías: el equipo invita a una persona a la que Serving le estructura el
@@ -17,13 +15,6 @@ import {
  *   extender→ suma días al plazo
  *   estado  → cambia el estado (invitada | activa | ganada | cerrada)
  */
-
-function clave() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
-  let p = ''
-  for (let i = 0; i < 10; i++) p += chars.charAt(Math.floor(Math.random() * chars.length))
-  return p
-}
 
 function numero(v: unknown, por_defecto: number, min: number, max: number) {
   const n = Number(v)
@@ -52,62 +43,17 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'Escribe el nombre y un correo válido.' }, { status: 400 })
       }
 
-      // Cuenta de acceso: si ya existe (por ejemplo porque hizo el diagnóstico) no se toca.
-      let password: string | null = null
-      const intento = clave()
-      const { error: errAuth } = await supabaseAdmin.auth.admin.createUser({
-        email: correo,
-        password: intento,
-        email_confirm: true,
-        user_metadata: { first_name: nombre.split(' ')[0] },
-      })
-      if (!errAuth) {
-        password = intento
-      } else if (!/already|registered|exists/i.test(errAuth.message || '')) {
-        return NextResponse.json({ error: 'No se pudo crear la cuenta: ' + errAuth.message }, { status: 500 })
+      // Las cortesías del laboratorio se crean desde «Laboratorio», que revisa sus cupos y reglas.
+      if (esLaboratorio(origen)) {
+        return NextResponse.json({ error: 'Las invitaciones del laboratorio se hacen desde la pantalla «Laboratorio».' }, { status: 400 })
       }
 
-      const { data: proyecto, error: errProy } = await supabaseAdmin
-        .from('proyectos_clientes_serving')
-        .insert({
-          nombre_cliente: nombre,
-          correo_cliente: correo,
-          telefono_whatsapp: whatsapp || 'sin dato',
-          nombre_iniciativa: iniciativa || 'Proyecto de ' + nombre,
-          estado_actual: ESTADO_PROYECTO_CORTESIA_PENDIENTE,
-          estado_comercial: 'nuevo',
-          contrato_firmado: false,
-          plan_pago: 'cortesia',
-          canal_origen: 'cortesia',
-          vertical_asignada: 'General',
-          pasarela_pago: 'Ninguno',
-        })
-        .select('id')
-        .single()
-      if (errProy) {
-        return NextResponse.json({ error: 'No se pudo crear el proyecto: ' + errProy.message }, { status: 500 })
+      try {
+        const { password, proyectoId } = await crearCortesia({ nombre, correo, whatsapp, iniciativa, origen, nota, dias, comision, iniciarYa })
+        return NextResponse.json({ success: true, password, proyectoId })
+      } catch (err) {
+        return NextResponse.json({ error: err instanceof Error ? err.message : 'No se pudo crear.' }, { status: 500 })
       }
-
-      const ahora = new Date()
-      const vence = new Date(ahora.getTime() + dias * 86400000)
-      const { error: errCort } = await supabaseAdmin.from('cortesias').insert({
-        proyecto_id: String(proyecto.id),
-        correo,
-        nombre,
-        whatsapp: whatsapp || null,
-        iniciativa: iniciativa || null,
-        origen: origen || null,
-        comision_pct: comision,
-        dias,
-        inicia_en: iniciarYa ? ahora.toISOString() : null,
-        vence_en: iniciarYa ? vence.toISOString() : null,
-        estado: 'invitada',
-        nota: nota || null,
-      })
-      if (errCort) {
-        return NextResponse.json({ error: 'No se pudo guardar la cortesía: ' + errCort.message }, { status: 500 })
-      }
-      return NextResponse.json({ success: true, password, proyectoId: String(proyecto.id) })
     }
 
     const id = String(cuerpo?.id || '')
@@ -129,7 +75,7 @@ export async function POST(req: Request) {
       const { data: lista } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 })
       const usuario = lista?.users?.find((u) => (u.email || '').toLowerCase() === c.correo.toLowerCase())
       if (!usuario) return NextResponse.json({ error: 'No encontramos la cuenta de esta persona.' }, { status: 404 })
-      const nueva = clave()
+      const nueva = claveTemporal()
       const { error: errClave } = await supabaseAdmin.auth.admin.updateUserById(usuario.id, { password: nueva })
       if (errClave) return NextResponse.json({ error: 'No se pudo cambiar la clave: ' + errClave.message }, { status: 500 })
       return NextResponse.json({ success: true, password: nueva, correo: c.correo, nombre: c.nombre || '' })
@@ -137,9 +83,9 @@ export async function POST(req: Request) {
 
     const { data: cort } = await supabaseAdmin
       .from('cortesias')
-      .select('id, dias, vence_en')
+      .select('id, dias, vence_en, origen')
       .eq('id', id)
-      .maybeSingle<{ id: string; dias: number; vence_en: string | null }>()
+      .maybeSingle<{ id: string; dias: number; vence_en: string | null; origen: string | null }>()
     if (!cort) return NextResponse.json({ error: 'No encontramos esa cortesía.' }, { status: 404 })
 
     if (accion === 'iniciar') {
@@ -153,6 +99,10 @@ export async function POST(req: Request) {
     }
 
     if (accion === 'extender') {
+      // Regla del laboratorio: 15 días, no más.
+      if (esLaboratorio(cort.origen)) {
+        return NextResponse.json({ error: 'Las cortesías del laboratorio duran 15 días y no se extienden.' }, { status: 400 })
+      }
       const mas = numero(cuerpo.dias, 7, 1, 60)
       const base = cort.vence_en && new Date(cort.vence_en).getTime() > Date.now() ? new Date(cort.vence_en) : new Date()
       const { error } = await supabaseAdmin

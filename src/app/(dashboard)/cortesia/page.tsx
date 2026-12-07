@@ -6,6 +6,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin'
 import { AceptarCortesia } from '@/components/panel/AceptarCortesia'
 import { Ayuda } from '@/components/ui/Ayuda'
 import { diasRestantes, textoCondiciones, type Cortesia } from '@/lib/cortesias'
+import { esLaboratorio, textoCondicionesLaboratorio } from '@/lib/laboratorio'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -44,6 +45,8 @@ export default async function MiCortesiaPage() {
 
   const restan = diasRestantes(cort.vence_en)
   const aceptada = !!cort.acepto_en
+  const laboratorio = esLaboratorio(cort.origen)
+  const condiciones = laboratorio ? textoCondicionesLaboratorio() : textoCondiciones(cort.comision_pct, cort.dias)
 
   return (
     <div className="min-h-full bg-[#1A4D68] px-4 py-6 lg:px-6">
@@ -53,14 +56,17 @@ export default async function MiCortesiaPage() {
           <Ayuda clave="panel.mi_cortesia" claro={false}>Mi cortesía</Ayuda>
         </h1>
         <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-[#F3E7DC]/60">
-          {cort.nombre ? `${cort.nombre}, ` : ''}Serving te invita a estructurar tu proyecto sin costo.
+          {cort.nombre ? `${cort.nombre}, ` : ''}
+          {laboratorio
+            ? 'tu proyecto fue elegido para el Laboratorio de Serving: lo estructuramos sin costo.'
+            : 'Serving te invita a estructurar tu proyecto sin costo.'}
         </p>
       </header>
 
       <section className={`max-w-2xl rounded-2xl border border-[#B08D57]/35 bg-[#1E5A7A] p-5 ${SOMBRA}`}>
         <h2 className="text-[15px] font-extrabold text-[#F3E7DC]">Las condiciones</h2>
         <ul className="mt-3 space-y-2 text-[13.5px] leading-relaxed text-[#F3E7DC]/80">
-          {textoCondiciones(cort.comision_pct, cort.dias).map((t) => (
+          {condiciones.map((t) => (
             <li key={t}>• {t}</li>
           ))}
         </ul>
@@ -81,7 +87,7 @@ export default async function MiCortesiaPage() {
             )}
           </div>
         ) : (
-          <AceptarCortesia />
+          <AceptarCortesia laboratorio={laboratorio} />
         )}
       </section>
     </div>

@@ -3,14 +3,17 @@
 import React, { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { TEXTO_LEGAL_CORTESIA } from '@/lib/textoContrato'
+import { TEXTO_USO_DEL_CASO, type UsoDelCaso } from '@/lib/laboratorio'
 
-export function AceptarCortesia() {
+export function AceptarCortesia({ laboratorio = false }: { laboratorio?: boolean }) {
   const router = useRouter()
   const [marcado, setMarcado] = useState(false)
   const [autorizaDatos, setAutorizaDatos] = useState(false)
   const [textoLeido, setTextoLeido] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
+  // Solo en el laboratorio: cómo quiere aparecer cuando mostremos su caso.
+  const [usoCaso, setUsoCaso] = useState<UsoDelCaso | ''>('')
 
   async function aceptar() {
     setEnviando(true)
@@ -19,7 +22,7 @@ export function AceptarCortesia() {
       const res = await fetch('/api/cortesia/aceptar', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ autorizaDatos }),
+        body: JSON.stringify({ autorizaDatos, usoCaso: laboratorio ? usoCaso : undefined }),
       })
       const datos = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(datos?.error || 'No se pudo guardar.')
@@ -66,6 +69,23 @@ export function AceptarCortesia() {
         />
         Autorizo el tratamiento de mis datos personales, como se explica arriba.
       </label>
+      {laboratorio && (
+        <fieldset className="space-y-2 rounded-xl border border-[#B08D57]/35 bg-[#153F55] p-3">
+          <legend className="px-1 text-[12px] font-extrabold uppercase tracking-wider text-[#E0B868]">Cómo quieres aparecer en tu caso</legend>
+          {(Object.keys(TEXTO_USO_DEL_CASO) as UsoDelCaso[]).map((op) => (
+            <label key={op} className="flex items-start gap-2.5 text-[13.5px] leading-relaxed text-[#F3E7DC]">
+              <input
+                type="radio"
+                name="uso-caso"
+                checked={usoCaso === op}
+                onChange={() => setUsoCaso(op)}
+                className="mt-1 h-4 w-4 accent-[#C9A46B]"
+              />
+              {TEXTO_USO_DEL_CASO[op]}
+            </label>
+          ))}
+        </fieldset>
+      )}
       <label className="flex items-start gap-2.5 text-[13.5px] leading-relaxed text-[#F3E7DC]">
         <input type="checkbox" checked={marcado} onChange={(e) => setMarcado(e.target.checked)} className="mt-1 h-4 w-4 accent-[#C9A46B]" />
         He leído y acepto estas condiciones.
@@ -73,7 +93,7 @@ export function AceptarCortesia() {
       {error && <p className="text-[13px] font-semibold text-[#F0A8A8]">{error}</p>}
       <button
         type="button"
-        disabled={!marcado || !autorizaDatos || enviando}
+        disabled={!marcado || !autorizaDatos || (laboratorio && !usoCaso) || enviando}
         title={!autorizaDatos ? 'Primero baja el texto hasta el final y marca la casilla de autorización.' : undefined}
         onClick={aceptar}
         className="rounded-xl bg-[#C9A46B] px-5 py-2.5 text-[14px] font-bold text-[#153F55] shadow-[0_1px_2px_rgba(20,5,10,0.4)] disabled:opacity-50"

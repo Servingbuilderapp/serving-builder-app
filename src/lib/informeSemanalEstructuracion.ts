@@ -190,7 +190,27 @@ export async function armarInformeSemanal(
   const cupoSemanal = cupoSemanalDelPlan(proyecto.plan_pago)
 
   /* ---- 4. Plan ---- */
-  const { inicio, fin, meses } = vigenciaDelPlan(proyecto)
+  let { inicio, fin } = vigenciaDelPlan(proyecto)
+  const { meses } = vigenciaDelPlan(proyecto)
+  // Cortesías (y laboratorio): su plazo es el de la cortesía, en días, no el de un plan.
+  if (proyecto.plan_pago === 'cortesia') {
+    const { data: cort } = await db
+      .from('cortesias')
+      .select('inicia_en, vence_en, dias')
+      .eq('proyecto_id', proyectoId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    const c = cort as { inicia_en: string | null; vence_en: string | null; dias: number | null } | null
+    if (c?.vence_en) {
+      inicio = new Date(c.inicia_en || inicio)
+      fin = new Date(c.vence_en)
+    } else if (c?.dias) {
+      // Los días todavía no arrancan (cuentan desde que sube su documento).
+      inicio = ahora
+      fin = new Date(ahora.getTime() + c.dias * DIA_MS)
+    }
+  }
   const diasRestantes = Math.max(0, Math.ceil((fin.getTime() - ahora.getTime()) / DIA_MS))
 
   /* ---- 5. Qué le falta hacer ---- */

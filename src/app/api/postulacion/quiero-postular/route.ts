@@ -4,6 +4,7 @@ import { motorAutorizado } from '@/lib/candadoMotores'
 import { prepararPostulacion } from '@/lib/motorPostulacion'
 import { buildEmailTemplate, sendEmail } from '@/lib/email'
 import { cupoSemanalDelPlan } from '@/lib/cupoPostulaciones'
+import { CANAL_LABORATORIO, POSTULACIONES_LABORATORIO } from '@/lib/laboratorio'
 
 // Preparar la postulación hace varias consultas al modelo seguidas.
 export const maxDuration = 180
@@ -80,7 +81,7 @@ export async function POST(req: NextRequest) {
 
     const { data: proyecto } = await supabase
       .from('proyectos_clientes_serving')
-      .select('id, nombre_iniciativa, nombre_cliente, correo_cliente, contrato_firmado, plan_pago')
+      .select('id, nombre_iniciativa, nombre_cliente, correo_cliente, contrato_firmado, plan_pago, canal_origen')
       .eq('id', id_proyecto)
       .maybeSingle<{
         id: string
@@ -89,6 +90,7 @@ export async function POST(req: NextRequest) {
         correo_cliente: string | null
         contrato_firmado: boolean | null
         plan_pago: string | null
+        canal_origen: string | null
       }>()
     if (!proyecto) return NextResponse.json({ error: 'No encontramos tu proyecto.' }, { status: 404 })
 
@@ -97,6 +99,23 @@ export async function POST(req: NextRequest) {
         { error: 'Para postular primero debes aceptar tu contrato. Sin contrato no podemos continuar.' },
         { status: 403 },
       )
+    }
+
+    // Laboratorio: una sola postulación en total. Para otra, pide permiso como con el cupo semanal.
+    if (proyecto.canal_origen === CANAL_LABORATORIO) {
+      const { count: hechas } = await supabase
+        .from('postulaciones')
+        .select('id', { count: 'exact', head: true })
+        .eq('proyecto_id', id_proyecto)
+      if ((hechas || 0) >= POSTULACIONES_LABORATORIO) {
+        return NextResponse.json(
+          {
+            necesita_permiso: true,
+            error: 'El laboratorio incluye una sola postulación y ya la usaste. Puedes pedir permiso para otra.',
+          },
+          { status: 409 },
+        )
+      }
     }
 
     // Cupo de la semana: si ya lo usó, no se prepara sola; puede pedir permiso.

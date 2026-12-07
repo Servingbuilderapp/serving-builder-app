@@ -4,6 +4,7 @@ import { SITIO_PUBLICO } from '@/lib/sitio'
 import React, { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { diasRestantes, type Cortesia } from '@/lib/cortesias'
+import { esLaboratorio } from '@/lib/laboratorio'
 
 const SOMBRA = 'shadow-[0_1px_2px_rgba(20,5,10,0.28),0_8px_24px_-14px_rgba(20,5,10,0.55)]'
 const campo = 'mt-1 w-full rounded-xl border border-white/10 bg-[#153F55] px-3 py-2 text-[13.5px] text-[#F3E7DC]'
@@ -156,7 +157,9 @@ export function CortesiasClient({
                       </button>
                     )}
                     {!c.inicia_en && <button type="button" onClick={() => accion({ accion: 'iniciar', id: c.id })} className="rounded-lg bg-[#C9A46B] px-2.5 py-1 text-[12px] font-bold text-[#153F55]">Contar desde hoy</button>}
-                    <button type="button" onClick={() => accion({ accion: 'extender', id: c.id, dias: 7 })} className="rounded-lg border border-[#C9A46B]/60 px-2.5 py-1 text-[12px] font-bold text-[#E0B868]">+7 días</button>
+                    {!esLaboratorio(c.origen) && (
+                      <button type="button" onClick={() => accion({ accion: 'extender', id: c.id, dias: 7 })} className="rounded-lg border border-[#C9A46B]/60 px-2.5 py-1 text-[12px] font-bold text-[#E0B868]">+7 días</button>
+                    )}
                   </td>
                 </tr>
               )
