@@ -320,6 +320,31 @@ function ContratarContent() {
             </button>
           </GlassCard>
 
+          <GlassCard className="p-7 flex flex-col md:flex-row md:items-center gap-5 justify-between ring-2 ring-color-primary/30">
+            <div className="space-y-2">
+              <h3 className="text-xl font-black text-color-base-content">Quiero ver mi proyecto estructurado antes de pagar</h3>
+              <p className="text-sm font-bold text-color-base-content">
+                Estructuramos tu proyecto, lo dejamos listo con las convocatorias que encajan con él y te lo mostramos terminado, antes de que pagues.
+              </p>
+              <ul className="space-y-1 text-sm text-color-base-content/80">
+                <li>1. Haces el diagnóstico gratuito y envías tu documento.</li>
+                <li>2. Agendas una reunión de 15 minutos dentro de esta misma semana.</li>
+                <li>3. En la reunión ves tu proyecto y decides. Si necesitas pensarlo, tienes 48 horas desde que termina la reunión.</li>
+              </ul>
+              <p className="text-xs text-color-base-content/60">
+                Si pasado ese plazo no hay decisión, borramos de nuestros archivos todo lo que nos enviaste, incluido tu documento. No lo usamos ni lo conservamos.
+              </p>
+            </div>
+            <a
+              href={'https://wa.me/573123335966?text=' + encodeURIComponent('Hola, me interesa. Quiero ver mi proyecto estructurado antes de pagar y agendar mi reunión de 15 minutos.')}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 px-6 py-3 rounded-xl bg-color-primary text-white text-sm font-bold shadow-md hover:opacity-90 transition-opacity text-center"
+            >
+              Quiero ver mi proyecto antes de pagar
+            </a>
+          </GlassCard>
+
           <GlassCard className="p-6 flex flex-col md:flex-row md:items-center gap-4 justify-between">
             <div>
               <h3 className="font-black text-color-base-content">Fondo Emprender</h3>
