@@ -36,6 +36,7 @@ import {
   DECLARACION_RECONSTRUIR,
   ANEXO_RECONSTRUIR,
   PRUEBAS_RECONSTRUIR,
+  COMISION_RECONSTRUIR_PCT,
 } from '@/lib/planReconstruir'
 import { SubirPruebasAval } from '@/components/estructuracion/SubirPruebasAval'
 import {
@@ -44,6 +45,7 @@ import {
   MONTO_IMPULSO_COP,
   INCLUYE_IMPULSO,
   ANEXO_IMPULSO,
+  COMISION_IMPULSO_PCT,
 } from '@/lib/planImpulso'
 
 const TASA_COP_POR_USD = 3493 // Actualizar periódicamente según la TRM del día
@@ -146,6 +148,8 @@ function ContratarContent() {
   const esReconstruir = planSlug === PLAN_RECONSTRUIR
   // Los planes avalados piden declaración y prueba, y Serving aprueba antes del pago.
   const esAvalado = esEmprendedor || esReconstruir
+  // Planes con comisión de éxito propia que no cambia con el código de aliado.
+  const comisionFija = esImpulso ? COMISION_IMPULSO_PCT : esReconstruir ? COMISION_RECONSTRUIR_PCT : null
 
   const plan = esFondoEmprender
     ? {
@@ -509,7 +513,9 @@ function ContratarContent() {
                 )}
                 {aliado && (
                   <p className="text-xs text-emerald-700 font-bold mt-1">
-                    Código válido: llegaste recomendado por {aliado.nombre}. Tu comisión de éxito queda en {aliado.porcentaje} %, y así aparece en el contrato de abajo.
+                    {comisionFija !== null
+                      ? `Código válido: llegaste recomendado por ${aliado.nombre}. En este plan tu comisión de éxito es del ${comisionFija} %, como dice el anexo del contrato de abajo.`
+                      : `Código válido: llegaste recomendado por ${aliado.nombre}. Tu comisión de éxito queda en ${aliado.porcentaje} %, y así aparece en el contrato de abajo.`}
                   </p>
                 )}
               </div>
@@ -555,7 +561,12 @@ function ContratarContent() {
                 </div>
               )}
 
-              <ResumenContrato unMes={esEmprendedor || esImpulso || esReconstruir} />
+              <ResumenContrato
+                unMes={esEmprendedor || esImpulso || esReconstruir}
+                comisionPct={
+                  comisionFija ?? (aliado ? aliado.porcentaje : esEmprendedor ? COMISION_EMPRENDEDOR_PCT : undefined)
+                }
+              />
 
               <div className="p-5 rounded-2xl bg-color-base-content/5 border border-color-base-content/10 space-y-3">
                 <h4 className="text-xs font-black uppercase tracking-widest text-[#1f1f1f]">

@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { PLAN_EMPRENDEDOR, MONTO_EMPRENDEDOR_COP, ESTADO_PENDIENTE_AVAL } from '@/lib/planEmprendedor'
 import { PLAN_RECONSTRUIR, MONTO_RECONSTRUIR_COP, COMISION_RECONSTRUIR_PCT } from '@/lib/planReconstruir'
+import { PLAN_IMPULSO, COMISION_IMPULSO_PCT } from '@/lib/planImpulso'
 import { COBRO_EXTERIOR } from '@/lib/mediosDePago'
 import { buscarAliado } from '@/lib/aliados'
 
@@ -44,7 +45,11 @@ export async function POST(req: Request) {
     // servidor, no lo que mande el navegador.
     const esEmprendedor = planPago === PLAN_EMPRENDEDOR
     const esReconstruir = planPago === PLAN_RECONSTRUIR
+    const esImpulso = planPago === PLAN_IMPULSO
     const esAvalado = esEmprendedor || esReconstruir
+    // Impulso y Reconstruir tienen comisión de éxito propia y fija, aunque haya
+    // código de aliado. Los demás planes usan la del aliado o la escala general.
+    const comisionFija = esImpulso ? COMISION_IMPULSO_PCT : esReconstruir ? COMISION_RECONSTRUIR_PCT : null
     if (esAvalado && body.declaracionBajosRecursos !== true) {
       return NextResponse.json({ error: 'Debes aceptar la declaración para solicitar este plan' }, { status: 400 })
     }
@@ -64,8 +69,8 @@ export async function POST(req: Request) {
       aceptado: true,
       fecha: new Date().toISOString(),
       ip,
-      ...(aliado ? { codigo_aliado: aliado.codigo, porcentaje_exito_pactado: esReconstruir ? COMISION_RECONSTRUIR_PCT : aliado.porcentaje } : {}),
-      ...(esReconstruir ? { porcentaje_exito_pactado: COMISION_RECONSTRUIR_PCT } : {}),
+      ...(aliado ? { codigo_aliado: aliado.codigo, porcentaje_exito_pactado: comisionFija ?? aliado.porcentaje } : {}),
+      ...(comisionFija !== null ? { porcentaje_exito_pactado: comisionFija } : {}),
       autoriza_datos_personales: true,
       ...(esEmprendedor ? { declaracion_bajos_recursos: true } : {}),
       ...(esReconstruir ? { declaracion_crisis: true } : {}),
@@ -124,8 +129,8 @@ export async function POST(req: Request) {
         contrato_firmado: true,
         firma_digital: firmaDigital,
         pasarela_pago: pais === 'colombia' ? 'Manual' : 'Bold USD',
-        ...(aliado ? { codigo_aliado: aliado.codigo, porcentaje_exito_pactado: esReconstruir ? COMISION_RECONSTRUIR_PCT : aliado.porcentaje } : {}),
-        ...(esReconstruir ? { porcentaje_exito_pactado: COMISION_RECONSTRUIR_PCT } : {}),
+        ...(aliado ? { codigo_aliado: aliado.codigo, porcentaje_exito_pactado: comisionFija ?? aliado.porcentaje } : {}),
+        ...(comisionFija !== null ? { porcentaje_exito_pactado: comisionFija } : {}),
       })
       .select('id')
       .single()

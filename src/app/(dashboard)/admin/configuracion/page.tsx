@@ -7,6 +7,7 @@ import { ESCALA_EXITO_GENERAL, ESCALA_EXITO_FONDO_EMPRENDER } from '@/lib/comisi
 import { MODALIDADES_ESTRUCTURACION, type PlanEstructuracionMapeado } from '@/lib/estructuracionMapping'
 import type { EscalonExito } from '@/lib/comisionExito'
 import { NOMBRE_PLAN_EMPRENDEDOR, MONTO_EMPRENDEDOR_COP, COMISION_EMPRENDEDOR_PCT } from '@/lib/planEmprendedor'
+import { NOMBRE_PLAN_IMPULSO, MONTO_IMPULSO_COP, COMISION_IMPULSO_PCT } from '@/lib/planImpulso'
 
 export const dynamic = 'force-dynamic'
 
@@ -107,6 +108,14 @@ export default async function AdminConfiguracionPage() {
               <span className="text-xs text-color-base-content/40 font-normal"> + IVA</span>
             </p>
             <p className="text-xs text-color-base-content/50 mt-1">Comisión de éxito: {COMISION_EMPRENDEDOR_PCT}%</p>
+          </div>
+          <div className="bg-[#1E5A7A]/60 border border-white/10 rounded-xl p-4">
+            <span className="text-[10px] font-black text-color-base-content/45 uppercase tracking-widest">{NOMBRE_PLAN_IMPULSO} (por link)</span>
+            <p className="text-xl font-black text-color-base-content mt-1">
+              {new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(MONTO_IMPULSO_COP)}
+              <span className="text-xs text-color-base-content/40 font-normal"> + IVA</span>
+            </p>
+            <p className="text-xs text-color-base-content/50 mt-1">Comisión de éxito: {COMISION_IMPULSO_PCT}%</p>
           </div>
           <div className="bg-[#1E5A7A]/60 border border-white/10 rounded-xl p-4 space-y-1.5">
             <span className="text-[10px] font-black text-color-base-content/45 uppercase tracking-widest">Fondo Emprender — por monto solicitado</span>

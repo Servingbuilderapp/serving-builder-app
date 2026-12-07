@@ -10,14 +10,16 @@
  * - Duración: un mes. Sin mes de cortesía ni prórroga.
  * - Postulaciones: 1 por semana, con varias convocatorias.
  * - NO es avalado: no pide declaración ni prueba. Se paga como los demás.
- * - Comisión de éxito: sigue la del contrato general (Cláusula 11). Si el
- *   dueño define otra para este plan, se cambia en el anexo de abajo.
+ * - Comisión de éxito: 7 % propio de este plan (decidido el 7 dic 2026), en
+ *   lugar de la escala general de la Cláusula 11. Aplica aunque el cliente
+ *   llegue con código de aliado, igual que en el Plan Reconstruir.
  */
 
 export const PLAN_IMPULSO = 'impulso'
 export const NOMBRE_PLAN_IMPULSO = 'Plan Impulso'
 export const MONTO_IMPULSO_COP = 6000000 // + IVA
 export const MESES_IMPULSO = 1
+export const COMISION_IMPULSO_PCT = 7
 
 export const INCLUYE_IMPULSO = [
   'Formulación completa de tu proyecto',
@@ -25,19 +27,21 @@ export const INCLUYE_IMPULSO = [
   'Una postulación por semana, con varias convocatorias',
   'Encaje con los términos de referencia',
   'Pago en un solo contado',
+  `Comisión de éxito del ${COMISION_IMPULSO_PCT} % solo si tu proyecto gana`,
 ]
 
 /**
  * Anexo del contrato que SOLO se muestra y se firma con el Plan Impulso.
  * Reemplaza lo que dice la Cláusula 7 del contrato general (condiciones del
- * servicio, duración y forma de pago) únicamente para este plan. La comisión
- * de éxito (Cláusula 11) no cambia. Conviene que un abogado lo revise.
+ * servicio, duración y forma de pago) y la Cláusula 11 (comisión de éxito)
+ * únicamente para este plan. Conviene que un abogado lo revise.
  */
 export const ANEXO_IMPULSO = `ANEXO 3 — CONDICIONES ESPECÍFICAS DEL PLAN IMPULSO
 
 Para quien contrata el Plan Impulso aplican las siguientes condiciones, que
 reemplazan lo establecido en la Cláusula 7 (condiciones del servicio,
-duración y forma de pago) únicamente para este plan:
+duración y forma de pago) y en la Cláusula 11 (comisión de éxito general)
+únicamente para este plan:
 
 1. Alcance: formulación técnica del proyecto y un (1) mes de búsqueda, encaje
    y acompañamiento para la postulación a convocatorias, con una (1)
@@ -50,6 +54,11 @@ duración y forma de pago) únicamente para este plan:
 3. Valor y forma de pago: $6.000.000 COP + IVA (19 %), es decir $7.140.000
    COP en total, pagados en un solo contado.
 
-4. Todo lo demás del contrato (comisión de éxito, tratamiento de datos
-   personales, alcance y límite de la responsabilidad, veracidad de la
-   información) sigue igual.`
+4. Comisión de éxito: en caso de que el proyecto sea aprobado y reciba
+   desembolso, el cliente reconocerá una comisión de éxito del
+   ${COMISION_IMPULSO_PCT} % sobre el monto efectivamente desembolsado, exigible y pagadera
+   bajo las mismas condiciones de plazo de la Cláusula 11. Este porcentaje
+   aplica aunque el cliente haya llegado con un código de aliado.
+
+5. Todo lo demás del contrato (tratamiento de datos personales, alcance y
+   límite de la responsabilidad, veracidad de la información) sigue igual.`

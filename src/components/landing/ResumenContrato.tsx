@@ -22,7 +22,12 @@ const TEXTOS_UN_MES: Record<number, string> = {
   8: 'Tu plan dura un mes. Es un derecho, no una obligación, y no tiene mes de cortesía ni prórroga.',
 }
 
-export function ResumenContrato({ unMes = false }: { unMes?: boolean }) {
+/**
+ * `comisionPct`: para los planes con comisión de éxito propia (Impulso,
+ * Emprendedor, Reconstruir, o un código de aliado) se dice el porcentaje fijo
+ * en vez de remitir a la escala del contrato.
+ */
+export function ResumenContrato({ unMes = false, comisionPct }: { unMes?: boolean; comisionPct?: number }) {
   const { t } = useTranslation()
 
   return (
@@ -48,7 +53,9 @@ export function ResumenContrato({ unMes = false }: { unMes?: boolean }) {
               <strong className="text-[#F3E7DC]">{t(`resumen.p${n}_t`)}:</strong>{' '}
               {unMes && TEXTOS_UN_MES[n]
                 ? TEXTOS_UN_MES[n]
-                : t(`resumen.p${n}`).replace('{dias}', String(PLAZO_PAGO_EXITO_DIAS))}
+                : n === 5 && comisionPct !== undefined
+                  ? `Además pagas una comisión de éxito del ${comisionPct} % sobre el dinero que recibas. Solo la pagas si recibes recursos, dentro de los ${PLAZO_PAGO_EXITO_DIAS} días siguientes.`
+                  : t(`resumen.p${n}`).replace('{dias}', String(PLAZO_PAGO_EXITO_DIAS))}
             </p>
           </li>
         ))}
