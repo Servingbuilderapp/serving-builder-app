@@ -13,7 +13,16 @@ import { PLAZO_PAGO_EXITO_DIAS } from '@/lib/comisionExito'
  */
 const PUNTOS = [1, 2, 3, 4, 5, 6, 7, 8] as const
 
-export function ResumenContrato() {
+/**
+ * Los planes de un mes (Impulso, Emprendedor y Reconstruir) se pagan en un solo
+ * contado y no tienen mes de cortesía. Con `unMes` se cambian esos dos puntos.
+ */
+const TEXTOS_UN_MES: Record<number, string> = {
+  3: 'El valor de tu plan se paga en un solo pago, antes de que arranque.',
+  8: 'Tu plan dura un mes. Es un derecho, no una obligación, y no tiene mes de cortesía ni prórroga.',
+}
+
+export function ResumenContrato({ unMes = false }: { unMes?: boolean }) {
   const { t } = useTranslation()
 
   return (
@@ -37,7 +46,9 @@ export function ResumenContrato() {
             </span>
             <p className="text-[13px] leading-relaxed text-[#F3E7DC]/85">
               <strong className="text-[#F3E7DC]">{t(`resumen.p${n}_t`)}:</strong>{' '}
-              {t(`resumen.p${n}`).replace('{dias}', String(PLAZO_PAGO_EXITO_DIAS))}
+              {unMes && TEXTOS_UN_MES[n]
+                ? TEXTOS_UN_MES[n]
+                : t(`resumen.p${n}`).replace('{dias}', String(PLAZO_PAGO_EXITO_DIAS))}
             </p>
           </li>
         ))}

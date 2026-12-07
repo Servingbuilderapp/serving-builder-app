@@ -4,6 +4,7 @@ import React from 'react'
 import { SaludoCliente } from '@/components/dashboard/SaludoCliente'
 import { useTranslation } from '@/hooks/useTranslation'
 import { PLAN_EMPRENDEDOR } from '@/lib/planEmprendedor'
+import { PLAN_RECONSTRUIR, NOMBRE_PLAN_RECONSTRUIR } from '@/lib/planReconstruir'
 import { BotonPagoBold } from '@/components/pagos/BotonPagoBold'
 import { formatoCOP } from '@/lib/mediosDePago'
 
@@ -42,7 +43,7 @@ export function DashboardClient({ proyecto, nombreMostrar, subirDocumento, otros
         <div className="p-8 rounded-3xl border border-amber-300 bg-amber-50 text-center space-y-3">
           <h3 className="text-lg font-black text-amber-800">Tu solicitud está en revisión</h3>
           <p className="text-amber-700 text-sm max-w-md mx-auto">
-            Serving está revisando que el plan Estructuración Emprendedor sea el adecuado para <strong>{proyecto.nombre_iniciativa}</strong>.
+            Serving está revisando que el plan {proyecto.plan_pago === PLAN_RECONSTRUIR ? NOMBRE_PLAN_RECONSTRUIR : 'Estructuración Emprendedor'} sea el adecuado para <strong>{proyecto.nombre_iniciativa}</strong>.
             Cuando te aprueben, aquí aparece el botón de pago. No tienes que pagar nada todavía.
           </p>
         </div>
@@ -52,18 +53,23 @@ export function DashboardClient({ proyecto, nombreMostrar, subirDocumento, otros
         <div className="p-8 rounded-3xl border border-amber-300 bg-amber-50 text-center space-y-3">
           <h3 className="text-lg font-black text-amber-800">Tu solicitud no fue aprobada para este plan</h3>
           <p className="text-amber-700 text-sm max-w-md mx-auto">
-            Este plan es solo para quien no tiene recursos para estructurar su proyecto. Escríbenos por WhatsApp y te
+            {proyecto.plan_pago === PLAN_RECONSTRUIR
+              ? 'Este plan es solo para quien vivió una crisis y la puede demostrar.'
+              : 'Este plan es solo para quien no tiene recursos para estructurar su proyecto.'}{' '}
+            Escríbenos por WhatsApp y te
             contamos qué otra modalidad te corresponde.
           </p>
         </div>
       )}
 
-      {proyecto && proyecto.estado_actual === 'pendiente_pago' && proyecto.plan_pago === PLAN_EMPRENDEDOR && (
+      {proyecto && proyecto.estado_actual === 'pendiente_pago' && (proyecto.plan_pago === PLAN_EMPRENDEDOR || proyecto.plan_pago === PLAN_RECONSTRUIR) && (
         <div className="p-8 rounded-3xl border border-emerald-300 bg-emerald-50 text-center space-y-3">
           <h3 className="text-lg font-black text-emerald-800">Tu solicitud fue aprobada</h3>
           <p className="text-emerald-700 text-sm max-w-md mx-auto">
-            Ya puedes pagar tu plan Estructuración Emprendedor de <strong>{proyecto.nombre_iniciativa}</strong>.
-            Valor: $4.000.000 + IVA ($4.760.000 en total).
+            Ya puedes pagar tu plan {proyecto.plan_pago === PLAN_RECONSTRUIR ? NOMBRE_PLAN_RECONSTRUIR : 'Estructuración Emprendedor'} de <strong>{proyecto.nombre_iniciativa}</strong>.
+            {proyecto.plan_pago === PLAN_RECONSTRUIR
+              ? 'Valor: $2.000.000 + IVA ($2.380.000 en total).'
+              : 'Valor: $4.000.000 + IVA ($4.760.000 en total).'}
           </p>
           <div className="max-w-sm mx-auto">
             <BotonPagoBold
@@ -75,7 +81,7 @@ export function DashboardClient({ proyecto, nombreMostrar, subirDocumento, otros
         </div>
       )}
 
-      {proyecto && proyecto.estado_actual === 'pendiente_pago' && proyecto.plan_pago !== PLAN_EMPRENDEDOR && (
+      {proyecto && proyecto.estado_actual === 'pendiente_pago' && proyecto.plan_pago !== PLAN_EMPRENDEDOR && proyecto.plan_pago !== PLAN_RECONSTRUIR && (
         <div className="p-8 rounded-3xl border border-amber-300 bg-amber-50 text-center space-y-3">
           <h3 className="text-lg font-black text-amber-800">{t('dashboard.pendiente_pago_titulo')}</h3>
           <p className="text-amber-700 text-sm max-w-md mx-auto">

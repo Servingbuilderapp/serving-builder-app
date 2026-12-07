@@ -25,8 +25,19 @@ import {
   INCLUYE_EMPRENDEDOR,
   DECLARACION_EMPRENDEDOR,
   ANEXO_EMPRENDEDOR,
+  PRUEBAS_EMPRENDEDOR,
   anexoEmprendedorConAliado,
 } from '@/lib/planEmprendedor'
+import {
+  PLAN_RECONSTRUIR,
+  NOMBRE_PLAN_RECONSTRUIR,
+  MONTO_RECONSTRUIR_COP,
+  INCLUYE_RECONSTRUIR,
+  DECLARACION_RECONSTRUIR,
+  ANEXO_RECONSTRUIR,
+  PRUEBAS_RECONSTRUIR,
+} from '@/lib/planReconstruir'
+import { SubirPruebasAval } from '@/components/estructuracion/SubirPruebasAval'
 import {
   PLAN_IMPULSO,
   NOMBRE_PLAN_IMPULSO,
@@ -77,6 +88,12 @@ const PLANES: Record<
     resumen: 'Tu proyecto formulado y un mes de búsqueda de convocatorias, con una postulación por semana.',
     incluye: INCLUYE_IMPULSO,
   },
+  [PLAN_RECONSTRUIR]: {
+    nombre: NOMBRE_PLAN_RECONSTRUIR,
+    montoCop: MONTO_RECONSTRUIR_COP,
+    resumen: 'Para quien vivió una crisis y quiere volver a empezar con un proyecto bien formulado.',
+    incluye: INCLUYE_RECONSTRUIR,
+  },
   [PLAN_EMPRENDEDOR]: {
     nombre: NOMBRE_PLAN_EMPRENDEDOR,
     montoCop: MONTO_EMPRENDEDOR_COP,
@@ -126,6 +143,9 @@ function ContratarContent() {
   const debeElegirPlan = !planSlug
   const esEmprendedor = planSlug === PLAN_EMPRENDEDOR
   const esImpulso = planSlug === PLAN_IMPULSO
+  const esReconstruir = planSlug === PLAN_RECONSTRUIR
+  // Los planes avalados piden declaración y prueba, y Serving aprueba antes del pago.
+  const esAvalado = esEmprendedor || esReconstruir
 
   const plan = esFondoEmprender
     ? {
@@ -151,7 +171,7 @@ function ContratarContent() {
   // Cómo prefiere pagar el cliente en Colombia: en dos partes o todo de una vez.
   // El Plan Impulso siempre se paga en un solo contado.
   const [formaPago, setFormaPago] = useState<'dos_cuotas' | 'una_vez'>(
-    searchParams.get('plan') === PLAN_IMPULSO ? 'una_vez' : 'dos_cuotas'
+    searchParams.get('plan') === PLAN_IMPULSO || searchParams.get('plan') === PLAN_RECONSTRUIR ? 'una_vez' : 'dos_cuotas'
   )
 
   React.useEffect(() => {
@@ -515,7 +535,27 @@ function ContratarContent() {
                 </div>
               )}
 
-              <ResumenContrato />
+              {esReconstruir && (
+                <div className="p-5 rounded-2xl bg-amber-50 border border-amber-300 space-y-3">
+                  <h4 className="text-xs font-black uppercase tracking-widest text-amber-800">
+                    Este plan es solo para quien vivió una crisis
+                  </h4>
+                  <p className="text-xs text-amber-800">
+                    Al terminar de firmar te pedimos una prueba sencilla. Serving la revisa antes de habilitar el pago.
+                  </p>
+                  <label className="flex items-start gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.declaracionBajosRecursos}
+                      onChange={(e) => setFormData({ ...formData, declaracionBajosRecursos: e.target.checked })}
+                      className="mt-1"
+                    />
+                    <span className="text-xs font-bold text-amber-900">{DECLARACION_RECONSTRUIR}</span>
+                  </label>
+                </div>
+              )}
+
+              <ResumenContrato unMes={esEmprendedor || esImpulso || esReconstruir} />
 
               <div className="p-5 rounded-2xl bg-color-base-content/5 border border-color-base-content/10 space-y-3">
                 <h4 className="text-xs font-black uppercase tracking-widest text-[#1f1f1f]">
@@ -534,7 +574,9 @@ function ContratarContent() {
                     ? textoContratoFinal + '\n\n' + anexoEmprendedorFinal
                     : esImpulso
                       ? textoContratoFinal + '\n\n' + ANEXO_IMPULSO
-                      : textoContratoFinal}
+                      : esReconstruir
+                        ? textoContratoFinal + '\n\n' + ANEXO_RECONSTRUIR
+                        : textoContratoFinal}
                 </div>
                 {!contratoLeido && (
                   <p className="text-[10px] text-amber-600 font-bold">
@@ -593,7 +635,7 @@ function ContratarContent() {
 
               <GlowButton
                 type="submit"
-                disabled={!formData.aceptaTerminos || !formData.autorizaDatos || !formData.aceptaCompromiso || !pais || loading || (esEmprendedor && !formData.declaracionBajosRecursos)}
+                disabled={!formData.aceptaTerminos || !formData.autorizaDatos || !formData.aceptaCompromiso || !pais || loading || (esAvalado && !formData.declaracionBajosRecursos)}
                 className="w-full py-4 text-sm font-black uppercase tracking-widest"
               >
                 {loading ? <Loader2 className="h-5 w-5 animate-spin mx-auto" /> : t('contratar.boton_firmar')}
@@ -601,7 +643,7 @@ function ContratarContent() {
             </form>
           )}
 
-          {step === 2 && esEmprendedor && (
+          {step === 2 && esAvalado && (
             <div className="space-y-6 text-center">
               <CheckCircle2 className="h-14 w-14 text-emerald-500 mx-auto" />
               <h2 className="text-xl font-black text-color-base-content">Recibimos tu solicitud</h2>
@@ -609,6 +651,15 @@ function ContratarContent() {
                 Serving va a revisar que este plan sea el adecuado para ti. Cuando te aprueben, te avisamos
                 por WhatsApp y por correo, y ahí se habilita el pago. Todavía no tienes que pagar nada.
               </p>
+              {proyectoId && (
+                <SubirPruebasAval
+                  proyectoId={proyectoId}
+                  correo={formData.correoCliente}
+                  passwordTemporal={passwordTemporal}
+                  titulo={esReconstruir ? 'Sube tu prueba de la crisis (basta una)' : 'Sube estos dos documentos'}
+                  lista={esReconstruir ? PRUEBAS_RECONSTRUIR : PRUEBAS_EMPRENDEDOR}
+                />
+              )}
               {proyectoId && (
                 <SubirDocumentoAlFirmar
                   proyectoId={proyectoId}
@@ -633,7 +684,7 @@ function ContratarContent() {
             </div>
           )}
 
-          {step === 2 && !esEmprendedor && (
+          {step === 2 && !esAvalado && (
             <div className="space-y-6 text-center">
               <CheckCircle2 className="h-14 w-14 text-emerald-500 mx-auto" />
               <h2 className="text-xl font-black text-color-base-content">{t('contratar.titulo_exito')}</h2>
@@ -688,7 +739,7 @@ function ContratarContent() {
                       }
                       return (
                         <div className="mt-2 space-y-2">
-                          {!esImpulso && <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('contratar.forma_pago_titulo')}>
+                          {!esImpulso && !esReconstruir && <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('contratar.forma_pago_titulo')}>
                             {([
                               { valor: 'dos_cuotas', clave: 'contratar.forma_pago_dos' },
                               { valor: 'una_vez', clave: 'contratar.forma_pago_una' },

@@ -4,6 +4,7 @@ import { armarBotonBold } from '@/lib/bold'
 import { COBRO_EXTERIOR, desglosarPrecio } from '@/lib/mediosDePago'
 import { PLAN_EMPRENDEDOR } from '@/lib/planEmprendedor'
 import { PLAN_IMPULSO } from '@/lib/planImpulso'
+import { PLAN_RECONSTRUIR } from '@/lib/planReconstruir'
 
 /**
  * Arma los datos firmados que necesita el botón de Bold para cobrar el
@@ -67,9 +68,12 @@ export async function POST(req: Request) {
     const precio = desglosarPrecio(proyecto.monto_solicitado_cop)
     // El cliente puede elegir pagar todo de una vez (pagoCompleto) o en dos
     // partes (por defecto: la mitad al firmar, la otra mitad la cobra el equipo).
-    // Los planes Emprendedor e Impulso siempre se pagan completos (un solo pago, con IVA).
+    // Los planes Emprendedor, Impulso y Reconstruir siempre se pagan completos (un solo pago, con IVA).
     const pagaTodo =
-      pagoCompleto === true || proyecto.plan_pago === PLAN_EMPRENDEDOR || proyecto.plan_pago === PLAN_IMPULSO
+      pagoCompleto === true ||
+      proyecto.plan_pago === PLAN_EMPRENDEDOR ||
+      proyecto.plan_pago === PLAN_IMPULSO ||
+      proyecto.plan_pago === PLAN_RECONSTRUIR
     const montoACobrar = pagaTodo || precio.anticipoConIva === 0 ? precio.total : precio.anticipoConIva
     if (!montoACobrar) {
       return NextResponse.json(

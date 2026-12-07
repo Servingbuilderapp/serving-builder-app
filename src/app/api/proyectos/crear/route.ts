@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { PLAN_EMPRENDEDOR, MONTO_EMPRENDEDOR_COP, ESTADO_PENDIENTE_AVAL } from '@/lib/planEmprendedor'
+import { PLAN_RECONSTRUIR, MONTO_RECONSTRUIR_COP } from '@/lib/planReconstruir'
 import { COBRO_EXTERIOR } from '@/lib/mediosDePago'
 import { buscarAliado } from '@/lib/aliados'
 
@@ -42,7 +43,9 @@ export async function POST(req: Request) {
     // en 'pendiente_aval' hasta que Serving lo apruebe. El monto lo fija el
     // servidor, no lo que mande el navegador.
     const esEmprendedor = planPago === PLAN_EMPRENDEDOR
-    if (esEmprendedor && body.declaracionBajosRecursos !== true) {
+    const esReconstruir = planPago === PLAN_RECONSTRUIR
+    const esAvalado = esEmprendedor || esReconstruir
+    if (esAvalado && body.declaracionBajosRecursos !== true) {
       return NextResponse.json({ error: 'Debes aceptar la declaración para solicitar este plan' }, { status: 400 })
     }
 
@@ -64,6 +67,7 @@ export async function POST(req: Request) {
       ...(aliado ? { codigo_aliado: aliado.codigo, porcentaje_exito_pactado: aliado.porcentaje } : {}),
       autoriza_datos_personales: true,
       ...(esEmprendedor ? { declaracion_bajos_recursos: true } : {}),
+      ...(esReconstruir ? { declaracion_crisis: true } : {}),
     }
 
     // Cliente con permisos de administrador, solo para crear la cuenta de acceso
@@ -107,10 +111,14 @@ export async function POST(req: Request) {
         nombre_iniciativa: nombreIniciativa || nombreCliente,
         vertical_asignada: verticalDiagnostico || 'sin_clasificar',
         plan_pago: planPago,
-        monto_solicitado_cop: esEmprendedor ? MONTO_EMPRENDEDOR_COP : montoCop || null,
+        monto_solicitado_cop: esEmprendedor
+          ? MONTO_EMPRENDEDOR_COP
+          : esReconstruir
+            ? MONTO_RECONSTRUIR_COP
+            : montoCop || null,
         // Para las dos modalidades normales el precio en USD lo fija el servidor.
         monto_solicitado_usd: COBRO_EXTERIOR.precioUsdFijo[planPago] ?? montoUsd ?? null,
-        estado_actual: esEmprendedor ? ESTADO_PENDIENTE_AVAL : 'pendiente_pago',
+        estado_actual: esAvalado ? ESTADO_PENDIENTE_AVAL : 'pendiente_pago',
         estado_comercial: 'nuevo',
         contrato_firmado: true,
         firma_digital: firmaDigital,

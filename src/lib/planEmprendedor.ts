@@ -69,3 +69,14 @@ export function anexoEmprendedorConAliado(porcentaje: number): string {
 
 export const DECLARACION_EMPRENDEDOR =
   'Declaro que soy emprendedor, MiPyme o empresa sin empleados, que no cuento con los recursos para estructurar mi proyecto por otra vía, y que la información que entrego es verdadera. Entiendo que Serving revisa esta solicitud y puede no aprobarla.'
+
+/**
+ * Pruebas que se piden con el plan Emprendedor (decidido el 7 dic 2026).
+ * «No tengo recursos» no se prueba con un papel: para eso está la declaración.
+ * La matrícula debe tener menos de 1 año (cifra a revisar más adelante).
+ * Las pruebas se borran cuando Serving aprueba o rechaza.
+ */
+export const PRUEBAS_EMPRENDEDOR = [
+  'El RUT, que se descarga gratis de la DIAN.',
+  'El certificado de matrícula mercantil, con fecha de registro de menos de 1 año (se consulta en RUES.org.co).',
+]

@@ -5,6 +5,7 @@ import { FichaProyecto, type AreaFicha } from '@/components/panel/FichaProyecto'
 import { pasosDelMotor, PASOS_POR_AREA } from '@/lib/pasosDelMotor'
 import { MODALIDADES_ESTRUCTURACION } from '@/lib/estructuracionMapping'
 import { PLAN_IMPULSO, NOMBRE_PLAN_IMPULSO } from '@/lib/planImpulso'
+import { PLAN_RECONSTRUIR, NOMBRE_PLAN_RECONSTRUIR } from '@/lib/planReconstruir'
 
 export const dynamic = 'force-dynamic'
 
@@ -120,6 +121,7 @@ export default async function FichaProyectoPage({
         modalidad:
           MODALIDADES_ESTRUCTURACION.find((m) => m.id === String(proyecto.plan_pago || ''))?.nombre ||
     (proyecto.plan_pago === PLAN_IMPULSO ? NOMBRE_PLAN_IMPULSO : null) ||
+    (proyecto.plan_pago === PLAN_RECONSTRUIR ? NOMBRE_PLAN_RECONSTRUIR : null) ||
           'Sin modalidad registrada',
         creado: proyecto.created_at
           ? new Date(proyecto.created_at).toLocaleDateString('es-CO', {
