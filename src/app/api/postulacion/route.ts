@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, after } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { createClient as createClienteSesion } from '@/lib/supabase/server'
 import {
@@ -8,6 +8,8 @@ import {
   elegirQuienRadica,
 } from '@/lib/motorPostulacion'
 import { esEquipoServing } from '@/lib/guardiaEquipo'
+import { supabaseAdmin } from '@/lib/supabase/admin'
+import { crearOfertasPostGane } from '@/lib/ofertaPostGane'
 
 // Preparar una postulación ahora hace, en la misma llamada: el paquete de
 // postulación (Motor 4), la validación final cualitativa y la nota de
@@ -130,6 +132,16 @@ export async function POST(req: Request) {
           { ok: false, error: `No se pudo guardar el resultado: ${errorResultado.message}` },
           { status: 400 },
         )
+      }
+      // Si ganó, la oferta de ayuda después de ganar sale de una vez (y el cron diario la repasa).
+      if (resultadoNuevo === 'Adjudicada') {
+        after(async () => {
+          try {
+            await crearOfertasPostGane(supabaseAdmin)
+          } catch (e) {
+            console.error('[postulacion] No se pudo crear la oferta de ayuda después de ganar', e)
+          }
+        })
       }
       return NextResponse.json({
         ok: true,

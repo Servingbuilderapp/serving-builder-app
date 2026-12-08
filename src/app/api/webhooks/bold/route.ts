@@ -6,6 +6,7 @@ import { arrancarEstructuracion } from '@/lib/arrancarEstructuracion'
 import { cabecerasInternas } from '@/lib/candadoMotores'
 import { lanzarBusquedaConvocatorias } from '@/lib/lanzarBusquedaConvocatorias'
 import { vencimientoTrasPago } from '@/lib/empresarial/membresia'
+import { registrarPagoPostGane } from '@/lib/ofertaPostGane'
 
 export const dynamic = 'force-dynamic'
 
@@ -243,6 +244,11 @@ export async function POST(req: Request) {
         .update({ estado_pago: 'pagado', pagado_en: new Date().toISOString(), bold_payment_id: paymentId || null })
         .eq('id', formulacion.data.id)
     }
+    return NextResponse.json({ recibido: true })
+  }
+
+  // 7) Ayuda después de ganar: cada pago mensual tiene su propio número de orden.
+  if (await registrarPagoPostGane(supabaseAdmin, referencia, paymentId || null)) {
     return NextResponse.json({ recibido: true })
   }
 

@@ -43,6 +43,12 @@ export async function TarjetaGanado({ vista }: { vista: ProyectoVisto }) {
           </li>
         ))}
       </ul>
+      <a
+        href={vista.vistaEquipo ? `/ayuda-despues-de-ganar?proyecto=${vista.proyectoId}` : '/ayuda-despues-de-ganar'}
+        className="mt-2 inline-block text-xs font-bold text-[#C9A46B] underline"
+      >
+        Ver la ayuda después de ganar
+      </a>
       {sinMonto > 0 && total > 0 ? (
         <p className="mt-2 text-[11px] text-[#F3E7DC]/60">
           Hay {sinMonto} convocatoria(s) adjudicada(s) cuyo monto aún no está confirmado; el total puede subir.

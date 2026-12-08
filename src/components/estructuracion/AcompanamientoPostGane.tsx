@@ -41,10 +41,10 @@ export function AcompanamientoPostGane() {
             </tr>
           </thead>
           <tbody>
-            {filas.map((f) => (
+            {filas.map((f, i) => (
               <tr key={f.desde} className="border-t border-color-base-content/10 text-color-base-content/80">
                 <td className="py-2 pr-4">
-                  {formatoUsd(f.desde)} – {formatoUsd(f.hasta)}
+                  {i === filas.length - 1 ? `${formatoUsd(f.desde)} o más` : `${formatoUsd(f.desde)} – ${formatoUsd(f.hasta)}`}
                 </td>
                 <td className="py-2 pr-4 font-bold text-color-base-content">{formatoUsd(f.mensualUsd)}</td>
                 <td className="py-2">{formatoUsd(f.mensualUsd * mesesDuracion)}</td>
