@@ -61,7 +61,7 @@ export const NOMBRE_ESTADO_POSTGANE: Record<EstadoPostGane, string> = {
 export function condicionesPostGane(o: { mensualUsd: number; exterior: boolean }): string[] {
   const { mesesDuracion } = ACOMPANAMIENTO_POSTGANE
   return [
-    'Es un acompañamiento del equipo de Serving durante la ejecución de tu proyecto ganado. Es un servicio aparte: no hace parte de la comisión de éxito.',
+    'Es un acompañamiento del equipo de Serving durante la ejecución de tu proyecto ganado, según lo que necesite tu proyecto. Es un servicio aparte: no hace parte de la comisión de éxito.',
     `Dura ${mesesDuracion} meses. El valor es de ${formatoUsd(o.mensualUsd)} al mes, según la tabla y el monto que ganaste.`,
     o.exterior
       ? 'Pagas en dólares, sin IVA.'
