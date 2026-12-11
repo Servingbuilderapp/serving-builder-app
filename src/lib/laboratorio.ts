@@ -16,6 +16,14 @@
  * Para cambiar una regla, se edita solo este archivo.
  */
 
+/**
+ * CERRADO el 11 dic 2026 (Gonzalo): ya no hay cupos gratis; quien quiera ver su proyecto
+ * estructurado antes de pagar paga los US$97 (src/lib/vistaPrevia.ts). Con esto en false
+ * no se pueden hacer invitaciones nuevas y el menú no muestra «Laboratorio». Los
+ * participantes que ya estaban invitados siguen con las condiciones que aceptaron.
+ */
+export const LABORATORIO_ACTIVO = false
+
 export const ORIGEN_LABORATORIO = 'Laboratorio'
 export const CANAL_LABORATORIO = 'laboratorio'
 export const CUPOS_POR_QUINCENA = 2

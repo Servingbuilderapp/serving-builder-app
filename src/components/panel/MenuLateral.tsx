@@ -32,7 +32,6 @@ import {
   Fan,
   Eye,
   FileText,
-  FlaskConical,
   HeartHandshake,
 } from 'lucide-react'
 import { Ayuda } from '@/components/ui/Ayuda'
@@ -167,7 +166,6 @@ const SECCIONES_EQUIPO: Seccion[] = [
       { nombre: 'Miembros y membresías', href: '/admin/membresias', icono: Wallet },
       { nombre: 'Servicios de membresía', href: '/admin/servicios-membresia', icono: Handshake },
       { nombre: 'Cortesías', href: '/admin/cortesias', icono: Gift },
-      { nombre: 'Laboratorio', href: '/admin/laboratorio', icono: FlaskConical },
       { nombre: 'Ayuda después de ganar', href: '/admin/ayuda-despues-de-ganar', icono: HeartHandshake },
       { nombre: 'Soporte', href: '/admin/soporte', icono: LifeBuoy },
       { nombre: 'Motores de IA', href: '/admin/motores', icono: Cpu },

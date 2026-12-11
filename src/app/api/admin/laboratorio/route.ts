@@ -7,6 +7,7 @@ import {
   COMISION_LABORATORIO,
   DIAS_LABORATORIO,
   ORIGEN_LABORATORIO,
+  LABORATORIO_ACTIVO,
 } from '@/lib/laboratorio'
 
 // Revisar a los candidatos compara cada diagnóstico con toda la biblioteca.
@@ -20,6 +21,12 @@ export const maxDuration = 60
 export async function POST(req: Request) {
   try {
     if (!(await esEquipoServing())) return NextResponse.json({ error: 'No autorizado' }, { status: 403 })
+    if (!LABORATORIO_ACTIVO) {
+      return NextResponse.json(
+        { error: 'El laboratorio de proyectos gratis se cerró: ya no hay cupos gratis. Ver el proyecto antes de pagar cuesta US$97.' },
+        { status: 410 },
+      )
+    }
     const { diagnosticoId } = await req.json()
     const id = String(diagnosticoId || '')
     if (!id) return NextResponse.json({ error: 'Falta el diagnóstico.' }, { status: 400 })
