@@ -6,28 +6,33 @@ import { useRouter } from 'next/navigation'
 interface Props {
   proyectoId: string
   estado: string | null
-  agendarHasta: string | null
-  decidirHasta: string | null
+  abonoHasta: string | null
+  borrarEl: string | null
 }
 
 function fecha(valor: string | null): string {
   if (!valor) return ''
-  return new Date(valor).toLocaleString('es-CO', {
+  return new Date(valor).toLocaleDateString('es-CO', {
     timeZone: 'America/Bogota',
     weekday: 'short',
     day: 'numeric',
     month: 'short',
-    hour: 'numeric',
-    minute: '2-digit',
   })
 }
 
-/** Reloj de la vista previa: iniciar, marcar la reunión hecha o detener el reloj. */
-export function VistaPreviaButtons({ proyectoId, estado, agendarHasta, decidirHasta }: Props) {
+const ETIQUETAS: Record<string, string> = {
+  por_pagar: 'Vista previa: falta pagar US$97',
+  pagada: 'Vista previa pagada: estructurando',
+  conservar: 'Vista previa: hay acuerdo, no se borra',
+  contratada: 'Vista previa: ya firmó su plan',
+}
+
+/** «Ver mi proyecto antes de pagar» (US$97): estado, fechas y lo que puede hacer el equipo. */
+export function VistaPreviaButtons({ proyectoId, estado, abonoHasta, borrarEl }: Props) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
 
-  const enviar = async (accion: 'iniciar' | 'reunion_hecha' | 'cancelar', pregunta: string) => {
+  const enviar = async (accion: 'marcar_pagada' | 'conservar' | 'quitar_conservar', pregunta: string) => {
     if (!confirm(pregunta)) return
     setLoading(true)
     try {
@@ -46,49 +51,49 @@ export function VistaPreviaButtons({ proyectoId, estado, agendarHasta, decidirHa
     }
   }
 
-  const boton = 'px-3 py-1.5 rounded-lg text-xs font-bold disabled:opacity-50 whitespace-nowrap'
+  if (!estado) return null
 
-  if (!estado) {
-    return (
-      <button
-        onClick={() =>
-          enviar(
-            'iniciar',
-            '¿Iniciar la vista previa? Empieza a correr el plazo para agendar la reunión. Si no se agenda a tiempo, se borra todo lo que envió el cliente.',
-          )
-        }
-        disabled={loading}
-        className={`${boton} bg-color-primary/15 border border-color-primary/25 text-color-primary hover:bg-color-primary/25`}
-      >
-        Iniciar vista previa
-      </button>
-    )
-  }
+  const boton = 'px-3 py-1.5 rounded-lg text-xs font-bold disabled:opacity-50 whitespace-nowrap'
+  const etiqueta =
+    estado === 'lista'
+      ? `Abono hasta ${fecha(abonoHasta)} · se borra ${fecha(borrarEl)}`
+      : ETIQUETAS[estado] || `Vista previa: ${estado}`
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <span className="text-[10px] font-black uppercase tracking-wide text-amber-700">
-        {estado === 'esperando_cita' ? `Agendar antes del ${fecha(agendarHasta)}` : `Decide antes del ${fecha(decidirHasta)}`}
-      </span>
+      <span className="text-[10px] font-black uppercase tracking-wide text-amber-700">{etiqueta}</span>
       <div className="flex gap-1.5">
-        {estado === 'esperando_cita' && (
+        {estado === 'por_pagar' && (
           <button
             onClick={() =>
-              enviar('reunion_hecha', '¿Terminó la reunión? Empiezan a contar las 48 horas para que el cliente decida.')
+              enviar('marcar_pagada', '¿El cliente pagó los US$97 por fuera de Bold? Arranca la estructuración de su proyecto.')
             }
             disabled={loading}
             className={`${boton} bg-[#7A8B6F] text-[#1C2417] hover:bg-[#5F6E56]`}
           >
-            Reunión hecha
+            Pagó los US$97
           </button>
         )}
-        <button
-          onClick={() => enviar('cancelar', '¿Detener el reloj de la vista previa? No se borra nada.')}
-          disabled={loading}
-          className={`${boton} bg-color-base-content/10 text-color-base-content/70 hover:bg-color-base-content/20`}
-        >
-          Detener reloj
-        </button>
+        {(estado === 'pagada' || estado === 'lista') && (
+          <button
+            onClick={() =>
+              enviar('conservar', '¿Hay un contrato verbal o escrito con el cliente? Su proyecto ya no se borrará al mes.')
+            }
+            disabled={loading}
+            className={`${boton} bg-color-base-content/10 text-color-base-content/70 hover:bg-color-base-content/20`}
+          >
+            Hay acuerdo: no borrar
+          </button>
+        )}
+        {estado === 'conservar' && (
+          <button
+            onClick={() => enviar('quitar_conservar', '¿Quitar el acuerdo? Vuelve a correr el mes de guardado.')}
+            disabled={loading}
+            className={`${boton} bg-color-base-content/10 text-color-base-content/70 hover:bg-color-base-content/20`}
+          >
+            Quitar acuerdo
+          </button>
+        )}
       </div>
     </div>
   )

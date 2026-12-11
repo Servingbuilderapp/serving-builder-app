@@ -30,6 +30,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
     }
 
+    // Quien pagó solo los US$97 para ver su proyecto todavía no postula: primero paga su plan.
+    const { data: estadoProyecto } = await supabase
+      .from('proyectos_clientes_serving')
+      .select('estado_actual')
+      .eq('id', id_proyecto)
+      .maybeSingle<{ estado_actual: string | null }>()
+    if (estadoProyecto?.estado_actual === 'pendiente_pago') {
+      return NextResponse.json({ error: 'Para postular, primero elige y paga tu plan.' }, { status: 402 })
+    }
+
     // "Descartar": sale de la lista del cliente pero no se borra (queda en el historial).
     // "Esperar": se queda en la lista marcada «En espera», con respuesta del cliente.
     if (accion === 'descartar' || accion === 'esperar') {

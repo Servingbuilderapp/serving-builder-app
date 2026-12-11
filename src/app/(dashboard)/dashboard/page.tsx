@@ -7,6 +7,8 @@ import { BannerProyectoVisto } from '@/components/panel/BannerProyectoVisto'
 import { SieteCosasClave } from '@/components/panel/SieteCosasClave'
 import { TarjetaGanado } from '@/components/panel/TarjetaGanado'
 import { GuiaDelPanel } from '@/components/panel/GuiaDelPanel'
+import { TarjetaVistaPrevia } from '@/components/panel/TarjetaVistaPrevia'
+import { PLAN_VISTA_PREVIA } from '@/lib/vistaPrevia'
 import { ResumenProyecto, type DatosResumen, type EstadoSemaforo, type EstadoEtapa } from '@/components/panel/ResumenProyecto'
 
 export const dynamic = 'force-dynamic'
@@ -149,8 +151,15 @@ export default async function PaginaResumen({
     ? { orden: Number(primerPendiente.orden_secuencia) || 0, nombre: String(primerPendiente.nombre_paso || '') }
     : null
 
+  /* ---------- ver mi proyecto antes de pagar (US$97) ---------- */
+  // El cliente ve CUÁNTAS convocatorias encajan (60 % o más), no cuáles: el detalle va con el plan.
+  // El equipo, al abrir el proyecto del cliente, sí lo ve todo.
+  const esVistaPrevia = proyecto.plan_pago === PLAN_VISTA_PREVIA && proyecto.estado_actual === 'pendiente_pago'
+  const ocultarDetalle = esVistaPrevia && !verComoEquipo
+  const convocatorias60 = candidatas.filter((c) => c.seleccionada).length
+
   /* ---------- convocatorias ---------- */
-  const seleccionadas = candidatas.filter((c) => c.seleccionada)
+  const seleccionadas = ocultarDetalle ? [] : candidatas.filter((c) => c.seleccionada)
   const activa = seleccionadas[0] || null
   const fechaCierreActiva = aFecha(activa?.fecha_cierre)
 
@@ -362,7 +371,7 @@ export default async function PaginaResumen({
       detalle: 'Bloquean el análisis de encaje',
     })
   }
-  if (candidatas.length && !haySeleccion) {
+  if (candidatas.length && !haySeleccion && !ocultarDetalle) {
     alertas.push({
       tipo: 'info',
       titulo: 'Tienes convocatorias sin revisar',
@@ -436,6 +445,16 @@ export default async function PaginaResumen({
     <>
       <BannerProyectoVisto vista={vista} />
       <GuiaDelPanel />
+      {esVistaPrevia && (
+        <TarjetaVistaPrevia
+          proyectoId={String(proyecto.id)}
+          estado={proyecto.vista_previa_estado ?? null}
+          pagadaEn={proyecto.vista_previa_pagada_en ?? null}
+          abonoHasta={proyecto.vista_previa_abono_hasta ?? null}
+          borrarEl={proyecto.vista_previa_borrar_el ?? null}
+          convocatorias60={convocatorias60}
+        />
+      )}
       <TarjetaGanado vista={vista} />
       <SieteCosasClave vista={vista} />
       <ResumenProyecto datos={datos} />

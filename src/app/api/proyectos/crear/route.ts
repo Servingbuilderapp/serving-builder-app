@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
-import { PLAN_EMPRENDEDOR, MONTO_EMPRENDEDOR_COP, ESTADO_PENDIENTE_AVAL } from '@/lib/planEmprendedor'
+import { PLAN_EMPRENDEDOR, MONTO_EMPRENDEDOR_COP, ESTADO_PENDIENTE_AVAL, comisionEmprendedor } from '@/lib/planEmprendedor'
 import { PLAN_RECONSTRUIR, MONTO_RECONSTRUIR_COP, COMISION_RECONSTRUIR_PCT } from '@/lib/planReconstruir'
-import { PLAN_IMPULSO, COMISION_IMPULSO_PCT } from '@/lib/planImpulso'
+import { PLAN_IMPULSO, COMISION_IMPULSO_PCT, comisionConAliado } from '@/lib/planImpulso'
 import { COBRO_EXTERIOR } from '@/lib/mediosDePago'
 import { buscarAliado } from '@/lib/aliados'
+import { PLAN_VISTA_PREVIA, PRECIO_VISTA_PREVIA_USD, abonoVigente } from '@/lib/vistaPrevia'
 
 function generarPasswordTemporal() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
@@ -46,6 +47,7 @@ export async function POST(req: Request) {
     const esEmprendedor = planPago === PLAN_EMPRENDEDOR
     const esReconstruir = planPago === PLAN_RECONSTRUIR
     const esImpulso = planPago === PLAN_IMPULSO
+    const esVistaPrevia = planPago === PLAN_VISTA_PREVIA
     const esAvalado = esEmprendedor || esReconstruir
     // Impulso y Reconstruir tienen comisión de éxito propia y fija, aunque haya
     // código de aliado. Los demás planes usan la del aliado o la escala general.
@@ -64,13 +66,17 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'El código de aliado no es válido. Revísalo o déjalo en blanco.' }, { status: 400 })
     }
 
+    // Comisión de éxito propia del plan: Impulso y Reconstruir fija; Emprendedor 5 %
+    // o la del aliado si es más baja; los demás, la del aliado.
+    const comisionPlan = comisionFija !== null ? comisionConAliado(comisionFija, aliado?.porcentaje) : esEmprendedor ? comisionEmprendedor(aliado?.porcentaje) : null
+
     const firmaDigital = {
       nombre: nombreCliente,
       aceptado: true,
       fecha: new Date().toISOString(),
       ip,
-      ...(aliado ? { codigo_aliado: aliado.codigo, porcentaje_exito_pactado: comisionFija ?? aliado.porcentaje } : {}),
-      ...(comisionFija !== null ? { porcentaje_exito_pactado: comisionFija } : {}),
+      ...(aliado ? { codigo_aliado: aliado.codigo, porcentaje_exito_pactado: comisionPlan ?? aliado.porcentaje } : {}),
+      ...(comisionPlan !== null ? { porcentaje_exito_pactado: comisionPlan } : {}),
       autoriza_datos_personales: true,
       ...(esEmprendedor ? { declaracion_bajos_recursos: true } : {}),
       ...(esReconstruir ? { declaracion_crisis: true } : {}),
@@ -108,6 +114,61 @@ export async function POST(req: Request) {
 
     const supabase = await createClient()
 
+    // ¿Ya pagó los US$97 para ver su proyecto estructurado? Entonces el plan que firma ahora
+    // se pone sobre ESE proyecto (ya está estructurado: no se empieza de cero) y, si está
+    // dentro de los 7 días y es Élite, Estratégica o Impulso, se le descuentan los US$97.
+    if (!esVistaPrevia) {
+      const { data: previa } = await supabaseAdmin
+        .from('proyectos_clientes_serving')
+        .select('id, vista_previa_estado, vista_previa_pagada_en, vista_previa_abono_hasta')
+        .ilike('correo_cliente', String(correoCliente).trim())
+        .eq('plan_pago', PLAN_VISTA_PREVIA)
+        .eq('estado_actual', 'pendiente_pago')
+        .in('vista_previa_estado', ['pagada', 'lista', 'conservar'])
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle<{ id: string; vista_previa_estado: string; vista_previa_pagada_en: string | null; vista_previa_abono_hasta: string | null }>()
+
+      if (previa) {
+        // Solo el dueño de la cuenta puede contratar sobre su propio proyecto.
+        const { data: { user } } = await supabase.auth.getUser()
+        if ((user?.email || '').toLowerCase().trim() !== String(correoCliente).toLowerCase().trim()) {
+          return NextResponse.json(
+            { error: 'Ya tienes un proyecto estructurado con este correo. Inicia sesión con tu cuenta y vuelve a esta página para contratar sobre ese proyecto.' },
+            { status: 409 },
+          )
+        }
+        const conAbono = abonoVigente(previa, planPago)
+        const { error: errorPrevia } = await supabaseAdmin
+          .from('proyectos_clientes_serving')
+          .update({
+            telefono_whatsapp: whatsapp,
+            ...(nombreIniciativa ? { nombre_iniciativa: nombreIniciativa } : {}),
+            plan_pago: planPago,
+            monto_solicitado_cop: esEmprendedor ? MONTO_EMPRENDEDOR_COP : esReconstruir ? MONTO_RECONSTRUIR_COP : montoCop || null,
+            monto_solicitado_usd: COBRO_EXTERIOR.precioUsdFijo[planPago] ?? montoUsd ?? null,
+            estado_actual: esAvalado ? ESTADO_PENDIENTE_AVAL : 'pendiente_pago',
+            contrato_firmado: true,
+            firma_digital: firmaDigital,
+            pasarela_pago: pais === 'colombia' ? 'Manual' : 'Bold USD',
+            vista_previa_estado: 'contratada',
+            vista_previa_abono_aplicado: conAbono,
+            ...(aliado ? { codigo_aliado: aliado.codigo, porcentaje_exito_pactado: comisionPlan ?? aliado.porcentaje } : {}),
+            ...(comisionPlan !== null ? { porcentaje_exito_pactado: comisionPlan } : {}),
+          })
+          .eq('id', previa.id)
+        if (errorPrevia) throw errorPrevia
+        return NextResponse.json({
+          success: true,
+          proyectoId: previa.id,
+          esUsuarioNuevo: false,
+          passwordTemporal: null,
+          desdeVistaPrevia: true,
+          abonoUsd: conAbono ? PRECIO_VISTA_PREVIA_USD : 0,
+        })
+      }
+    }
+
     const { data, error } = await supabase
       .from('proyectos_clientes_serving')
       .insert({
@@ -121,16 +182,22 @@ export async function POST(req: Request) {
           ? MONTO_EMPRENDEDOR_COP
           : esReconstruir
             ? MONTO_RECONSTRUIR_COP
-            : montoCop || null,
+            : esVistaPrevia
+              ? null
+              : montoCop || null,
         // Para las dos modalidades normales el precio en USD lo fija el servidor.
-        monto_solicitado_usd: COBRO_EXTERIOR.precioUsdFijo[planPago] ?? montoUsd ?? null,
+        // Ver el proyecto antes de pagar: US$97, precio único para todos.
+        monto_solicitado_usd: esVistaPrevia
+          ? PRECIO_VISTA_PREVIA_USD
+          : COBRO_EXTERIOR.precioUsdFijo[planPago] ?? montoUsd ?? null,
         estado_actual: esAvalado ? ESTADO_PENDIENTE_AVAL : 'pendiente_pago',
         estado_comercial: 'nuevo',
         contrato_firmado: true,
         firma_digital: firmaDigital,
         pasarela_pago: pais === 'colombia' ? 'Manual' : 'Bold USD',
-        ...(aliado ? { codigo_aliado: aliado.codigo, porcentaje_exito_pactado: comisionFija ?? aliado.porcentaje } : {}),
-        ...(comisionFija !== null ? { porcentaje_exito_pactado: comisionFija } : {}),
+        ...(esVistaPrevia ? { vista_previa_estado: 'por_pagar' } : {}),
+        ...(aliado ? { codigo_aliado: aliado.codigo, porcentaje_exito_pactado: comisionPlan ?? aliado.porcentaje } : {}),
+        ...(comisionPlan !== null ? { porcentaje_exito_pactado: comisionPlan } : {}),
       })
       .select('id')
       .single()

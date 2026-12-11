@@ -51,7 +51,21 @@ export async function GET(req: NextRequest) {
     const origen = req.nextUrl.origin;
     const decididas: string[] = [];
 
+    // Proyectos que todavía no pagaron su plan (por ejemplo, quien pagó solo los US$97 para
+    // ver su proyecto): no se decide por ellos; se esperan hasta que paguen.
+    const idsProyectos = [...new Set((vencidas || []).map((c) => String(c.id_proyecto)))];
+    const sinPlanPagado = new Set<string>();
+    if (idsProyectos.length > 0) {
+      const { data: sinPagar } = await supabase
+        .from("proyectos_clientes_serving")
+        .select("id")
+        .in("id", idsProyectos)
+        .eq("estado_actual", "pendiente_pago");
+      for (const p of sinPagar || []) sinPlanPagado.add(String(p.id));
+    }
+
     for (const c of vencidas || []) {
+      if (sinPlanPagado.has(String(c.id_proyecto))) continue;
       const { error: errorUpdate } = await supabase
         .from("convocatorias_candidatas_proyecto")
         .update({ eleccion_cliente: "elegida", decidido_automaticamente: true })

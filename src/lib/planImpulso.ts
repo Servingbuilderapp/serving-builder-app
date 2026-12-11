@@ -11,8 +11,8 @@
  * - Postulaciones: 1 por semana, con varias convocatorias.
  * - NO es avalado: no pide declaración ni prueba. Se paga como los demás.
  * - Comisión de éxito: 7 % propio de este plan (decidido el 7 dic 2026), en
- *   lugar de la escala general de la Cláusula 11. Aplica aunque el cliente
- *   llegue con código de aliado, igual que en el Plan Reconstruir.
+ *   lugar de la escala general de la Cláusula 11. Si el cliente llega con un
+ *   código de aliado más bajo (Lorena, 3 %), se usa el del aliado (11 dic 2026).
  */
 
 export const PLAN_IMPULSO = 'impulso'
@@ -20,6 +20,15 @@ export const NOMBRE_PLAN_IMPULSO = 'Plan Impulso'
 export const MONTO_IMPULSO_COP = 6000000 // + IVA
 export const MESES_IMPULSO = 1
 export const COMISION_IMPULSO_PCT = 7
+
+/**
+ * Comisión de éxito de un plan con porcentaje propio (Impulso, Reconstruir, Emprendedor):
+ * la del plan, o la del aliado si es más baja. Así, quien llega con el código de Lorena
+ * paga 3 % en TODOS los planes, también en el Impulso (Gonzalo, 11 dic 2026).
+ */
+export function comisionConAliado(comisionDelPlan: number, porcentajeAliado?: number | null): number {
+  return porcentajeAliado != null ? Math.min(comisionDelPlan, porcentajeAliado) : comisionDelPlan
+}
 
 export const INCLUYE_IMPULSO = [
   'Formulación completa de tu proyecto',
@@ -57,8 +66,13 @@ duración y forma de pago) y en la Cláusula 11 (comisión de éxito general)
 4. Comisión de éxito: en caso de que el proyecto sea aprobado y reciba
    desembolso, el cliente reconocerá una comisión de éxito del
    ${COMISION_IMPULSO_PCT} % sobre el monto efectivamente desembolsado, exigible y pagadera
-   bajo las mismas condiciones de plazo de la Cláusula 11. Este porcentaje
-   aplica aunque el cliente haya llegado con un código de aliado.
+   bajo las mismas condiciones de plazo de la Cláusula 11. Si el cliente llegó
+   con un código de aliado de porcentaje más bajo, se aplica ese porcentaje.
 
 5. Todo lo demás del contrato (tratamiento de datos personales, alcance y
    límite de la responsabilidad, veracidad de la información) sigue igual.`
+
+/** Mismo anexo del Plan Impulso, con la comisión que de verdad le queda al cliente. */
+export function anexoImpulsoConComision(porcentaje: number): string {
+  return ANEXO_IMPULSO.replace(`${COMISION_IMPULSO_PCT} %`, `${porcentaje} %`)
+}

@@ -31,7 +31,7 @@ export function sumarDiasHabiles(desde: Date, dias: number): Date {
 
 export type ResultadoArranque = {
   arrancado: boolean
-  motivo?: 'sin-documento' | 'sin-llaves' | 'sin-contrato' | 'error'
+  motivo?: 'sin-documento' | 'sin-llaves' | 'sin-contrato' | 'sin-pago' | 'error'
   documento?: string
 }
 
@@ -67,11 +67,21 @@ export async function arrancarEstructuracion(
     // los caminos que arrancan la estructuración pasan por esta función.
     const { data: contrato } = await servicio
       .from('proyectos_clientes_serving')
-      .select('contrato_firmado, firma_digital')
+      .select('contrato_firmado, firma_digital, plan_pago')
       .eq('id', proyectoId)
-      .maybeSingle<{ contrato_firmado: boolean | null; firma_digital: { aceptado?: boolean } | null }>()
+      .maybeSingle<{ contrato_firmado: boolean | null; firma_digital: { aceptado?: boolean } | null; plan_pago: string | null }>()
     const aceptoContrato = !!contrato?.contrato_firmado || !!contrato?.firma_digital?.aceptado
     if (!aceptoContrato) return { arrancado: false, motivo: 'sin-contrato' }
+
+    // Ver el proyecto antes de pagar: sin los US$97 pagados no se estructura nada.
+    if (contrato?.plan_pago === 'vista_previa') {
+      const { data: pago } = await servicio
+        .from('proyectos_clientes_serving')
+        .select('vista_previa_pagada_en')
+        .eq('id', proyectoId)
+        .maybeSingle<{ vista_previa_pagada_en: string | null }>()
+      if (!pago?.vista_previa_pagada_en) return { arrancado: false, motivo: 'sin-pago' }
+    }
 
     // El documento con el que se arranca es el último que subió el cliente y
     // que el motor pueda leer.

@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server'
+import { randomUUID } from 'crypto'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { armarBotonBold } from '@/lib/bold'
 import { COBRO_EXTERIOR, desglosarPrecio } from '@/lib/mediosDePago'
 import { PLAN_EMPRENDEDOR } from '@/lib/planEmprendedor'
 import { PLAN_IMPULSO } from '@/lib/planImpulso'
 import { PLAN_RECONSTRUIR } from '@/lib/planReconstruir'
+import { PLAN_VISTA_PREVIA, PRECIO_VISTA_PREVIA_USD } from '@/lib/vistaPrevia'
+import { obtenerTasa, precioColombia } from '@/lib/tasaCambio'
 
 /**
  * Arma los datos firmados que necesita el botón de Bold para cobrar el
@@ -31,7 +34,7 @@ export async function POST(req: Request) {
     )
     const { data: proyecto, error } = await supabaseAdmin
       .from('proyectos_clientes_serving')
-      .select('id, nombre_iniciativa, estado_actual, monto_solicitado_cop, monto_solicitado_usd, pasarela_pago, plan_pago')
+      .select('id, nombre_iniciativa, estado_actual, monto_solicitado_cop, monto_solicitado_usd, pasarela_pago, plan_pago, vista_previa_estado, vista_previa_abono_aplicado')
       .eq('id', proyectoId)
       .single()
 
@@ -41,9 +44,40 @@ export async function POST(req: Request) {
     if (proyecto.estado_actual !== 'pendiente_pago') {
       return NextResponse.json({ error: 'Este proyecto ya no está pendiente de pago' }, { status: 409 })
     }
+    // Ver el proyecto estructurado antes de pagar: US$97, precio único.
+    // Exterior: US$97 sin IVA. Colombia: su equivalente en pesos con la TRM del día + IVA (19 %).
+    // Lleva su propio número de orden para que el webhook no lo confunda con el pago del plan.
+    if (proyecto.plan_pago === PLAN_VISTA_PREVIA) {
+      if (proyecto.vista_previa_estado !== 'por_pagar') {
+        return NextResponse.json({ error: 'Este pago ya se hizo' }, { status: 409 })
+      }
+      const enPesos = proyecto.pasarela_pago !== 'Bold USD'
+      const montoVp = enPesos
+        ? precioColombia(PRECIO_VISTA_PREVIA_USD, (await obtenerTasa()).tasa).total
+        : PRECIO_VISTA_PREVIA_USD
+      const origenVp = new URL(req.url).origin
+      const botonVp = armarBotonBold({
+        orderId: randomUUID(),
+        amount: montoVp,
+        currency: enPesos ? 'COP' : 'USD',
+        description: `Ver mi proyecto estructurado — ${(proyecto.nombre_iniciativa || 'Proyecto').slice(0, 80)}`,
+        redirectionUrl: `${origenVp}/dashboard?pago=en_proceso`,
+      })
+      await supabaseAdmin
+        .from('proyectos_clientes_serving')
+        .update({ vista_previa_bold_order_id: botonVp.orderId })
+        .eq('id', proyecto.id)
+      return NextResponse.json(botonVp)
+    }
+
+    // Si ya pagó los US$97 y contrata Élite, Estratégica o Impulso dentro de los 7 días,
+    // se le descuentan (ver /api/proyectos/crear, que marca vista_previa_abono_aplicado).
+    const abonoUsd = proyecto.vista_previa_abono_aplicado === true ? PRECIO_VISTA_PREVIA_USD : 0
+
     // Cliente de otro país: se cobra TODO de una vez, en dólares, sin IVA.
     if (proyecto.pasarela_pago === 'Bold USD') {
-      const montoUsd = COBRO_EXTERIOR.precioUsdFijo[proyecto.plan_pago] ?? proyecto.monto_solicitado_usd
+      const montoUsdPlan = COBRO_EXTERIOR.precioUsdFijo[proyecto.plan_pago] ?? proyecto.monto_solicitado_usd
+      const montoUsd = montoUsdPlan ? Math.max(0, Number(montoUsdPlan) - abonoUsd) : montoUsdPlan
       if (!montoUsd) {
         return NextResponse.json({ error: 'Este proyecto no tiene precio en dólares' }, { status: 400 })
       }
@@ -74,7 +108,13 @@ export async function POST(req: Request) {
       proyecto.plan_pago === PLAN_EMPRENDEDOR ||
       proyecto.plan_pago === PLAN_IMPULSO ||
       proyecto.plan_pago === PLAN_RECONSTRUIR
-    const montoACobrar = pagaTodo || precio.anticipoConIva === 0 ? precio.total : precio.anticipoConIva
+    // El abono de los US$97 se pasa a pesos con la TRM del día, con su IVA (como se cobró en
+    // Colombia), y se descuenta del primer pago, que también lleva IVA.
+    const abonoCop = abonoUsd > 0 ? precioColombia(abonoUsd, (await obtenerTasa()).tasa).total : 0
+    const montoACobrar = Math.max(
+      0,
+      (pagaTodo || precio.anticipoConIva === 0 ? precio.total : precio.anticipoConIva) - abonoCop,
+    )
     if (!montoACobrar) {
       return NextResponse.json(
         { error: 'Este proyecto no tiene costo de estructuración (solo comisión de éxito)' },

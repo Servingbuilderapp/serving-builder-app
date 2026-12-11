@@ -26,6 +26,8 @@ export type SiguientePaso = {
 
 type FilaProyecto = {
   estado_actual: string | null
+  plan_pago: string | null
+  vista_previa_estado: string | null
   dossier_markdown: string | null
   archivo_proyecto_url: string | null
   evaluacion_aprobada: boolean | null
@@ -50,7 +52,7 @@ export async function calcularSiguientePaso(vista: ProyectoVisto): Promise<Sigui
 
   const { data: proyecto } = await db
     .from('proyectos_clientes_serving')
-    .select('estado_actual, dossier_markdown, archivo_proyecto_url, evaluacion_aprobada, busqueda_convocatorias_iniciada')
+    .select('estado_actual, plan_pago, vista_previa_estado, dossier_markdown, archivo_proyecto_url, evaluacion_aprobada, busqueda_convocatorias_iniciada')
     .eq('id', id)
     .maybeSingle<FilaProyecto>()
   if (!proyecto) return null
@@ -81,7 +83,28 @@ export async function calcularSiguientePaso(vista: ProyectoVisto): Promise<Sigui
       clave: 'cortesia',
     }
   }
-  if (estado === 'pendiente_pago') {
+  // Ver mi proyecto antes de pagar (US$97).
+  const esVistaPrevia = proyecto.plan_pago === 'vista_previa' && estado === 'pendiente_pago'
+  if (esVistaPrevia && proyecto.vista_previa_estado === 'por_pagar') {
+    return {
+      titulo: 'Falta el pago para estructurar tu proyecto',
+      texto: 'Con ese pago estructuramos tu proyecto y buscamos tus convocatorias antes de que pagues tu plan.',
+      accion: { texto: 'Pagar', href: '/dashboard' },
+      pideAlgo: true,
+      clave: 'vista_previa_pago',
+    }
+  }
+  if (esVistaPrevia && (proyecto.vista_previa_estado === 'lista' || proyecto.vista_previa_estado === 'conservar')) {
+    return {
+      titulo: 'Tu proyecto ya está estructurado',
+      texto: 'Para postular, elige tu plan. Si quieres verlo, escríbenos y te lo mostramos.',
+      accion: { texto: 'Elegir mi plan', href: '/contratar' },
+      pideAlgo: true,
+      clave: 'vista_previa_lista',
+    }
+  }
+  // Pagó los US$97 y se está estructurando: sigue el camino normal (documento, preguntas…).
+  if (estado === 'pendiente_pago' && !(esVistaPrevia && proyecto.vista_previa_estado === 'pagada')) {
     return {
       titulo: 'Falta confirmar tu pago',
       texto: 'Cuando el pago se confirme, la estructuración de tu proyecto arranca sola.',

@@ -129,7 +129,8 @@ export async function GET(req: NextRequest) {
     const { data: candidatosA, error: errorA } = await supabase
       .from("proyectos_clientes_serving")
       .select("id, motor1_intentos, motor1_ultimo_intento")
-      .eq("estado_actual", "pagado")
+      // También los que pagaron los US$97 para ver su proyecto antes de pagar el plan.
+      .or("estado_actual.eq.pagado,vista_previa_estado.eq.pagada")
       .lt("motor1_intentos", MAX_INTENTOS)
       .or(`motor1_ultimo_intento.is.null,motor1_ultimo_intento.lt.${espera}`)
       .limit(TOPE_POR_PUNTO);

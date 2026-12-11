@@ -1,52 +1,62 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 /**
- * VISTA PREVIA ANTES DE PAGAR — reglas del dueño (7 dic 2026)
+ * VER MI PROYECTO ESTRUCTURADO ANTES DE PAGAR — reglas del dueño (10 dic 2026)
  *
- * - La reunión debe quedar AGENDADA dentro de la misma semana: si el cliente dijo
- *   que sí de lunes a miércoles, hasta el viernes; si lo dijo jueves o viernes,
- *   tiene 3 días hábiles. Sábado y domingo cuentan como lunes. No se descuentan festivos.
- * - Las 48 horas para decidir empiezan cuando TERMINA la reunión. Sin prórroga.
- * - Sin cita o sin decisión a tiempo: se borra TODO lo que el cliente envió, incluido
- *   su documento, y el proyecto. Solo queda un registro sin datos personales.
- * - Si el cliente paga, la vista previa deja de contar (el proyecto ya no está pendiente de pago).
+ * Reemplaza la versión gratis del 7 dic (reunión de 15 minutos y 48 horas para decidir).
+ *
+ * - El diagnóstico sigue siendo gratis.
+ * - Ver el proyecto estructurado cuesta US$97, precio único, pagado con Bold. Exterior: US$97 sin IVA.
+ *   Colombia: su equivalente en pesos con la TRM oficial del día (src/lib/tasaCambio.ts) + IVA 19 %.
+ * - Con ese pago Serving estructura el proyecto y busca las convocatorias. El cliente
+ *   ve la estructuración (árbol de problemas, cadena de valor, presupuesto…) y CUÁNTAS
+ *   convocatorias tienen encaje de 60 o más. NO postula: se detiene donde el cliente
+ *   tendría que decidir si postula. Aquí decide si paga su plan.
+ * - Los US$97 se abonan al plan SOLO en Élite ($17M), Estratégica ($12M) e Impulso ($6M),
+ *   y solo si contrata dentro de los 7 días calendario siguientes a que su proyecto quede listo.
+ *   Emprendedor ($4M) y Reconstruir ($2M) no llevan abono.
+ * - Si contrata después de los 7 días, su proyecto ya está listo, pero paga el plan completo.
+ * - El proyecto se guarda hasta 1 mes desde que queda listo. Si no contrata, se borra,
+ *   salvo que haya un contrato verbal o escrito (el equipo marca «Hay acuerdo: no borrar»).
  */
 
-export const HORAS_PARA_DECIDIR = 48
+export const PLAN_VISTA_PREVIA = 'vista_previa'
+export const NOMBRE_VISTA_PREVIA = 'Ver mi proyecto estructurado antes de pagar'
+export const PRECIO_VISTA_PREVIA_USD = 97
+export const DIAS_PARA_ABONAR = 7
+export const DIAS_GUARDADO = 30
+/** Planes en los que se descuentan los US$97: Élite (completo), Estratégica (esencial) e Impulso. */
+export const PLANES_CON_ABONO = ['completo', 'esencial', 'impulso']
+/** Encaje mínimo para contar una convocatoria en lo que se le muestra al cliente. */
+export const ENCAJE_MINIMO_VISTA_PREVIA = 60
+
 export const BUCKET_DOCUMENTOS = 'documentos-proyectos'
 
-// Colombia no tiene horario de verano: siempre UTC-5.
-const DESFASE_COLOMBIA_HORAS = 5
+/**
+ * Estados de vista_previa_estado:
+ *   'por_pagar'  firmó, falta pagar los US$97
+ *   'pagada'     pagó; Serving está estructurando
+ *   'lista'      el proyecto quedó estructurado; corren los 7 días del abono y el mes de guardado
+ *   'conservar'  hay contrato verbal o escrito: no se borra
+ *   'contratada' ya eligió y firmó un plan (falta o ya pagó ese plan)
+ */
+export type EstadoVistaPrevia = 'por_pagar' | 'pagada' | 'lista' | 'conservar' | 'contratada'
 
-/** Fecha límite (23:59:59 hora de Colombia) para tener la reunión agendada. */
-export function calcularLimiteParaAgendar(ahora: Date = new Date()): Date {
-  // Se trabaja con la hora de Colombia "corrida" a UTC para leer día y fecha fácilmente.
-  const col = new Date(ahora.getTime() - DESFASE_COLOMBIA_HORAS * 3600 * 1000)
-  const dia = col.getUTCDay() // 0 domingo ... 6 sábado
-  const limite = new Date(Date.UTC(col.getUTCFullYear(), col.getUTCMonth(), col.getUTCDate(), 23, 59, 59))
-
-  if (dia === 6) limite.setUTCDate(limite.getUTCDate() + 2) // sábado → lunes
-  if (dia === 0) limite.setUTCDate(limite.getUTCDate() + 1) // domingo → lunes
-  const diaBase = dia === 6 || dia === 0 ? 1 : dia
-
-  if (diaBase >= 1 && diaBase <= 3) {
-    // Lunes a miércoles: hasta el viernes de esa semana.
-    limite.setUTCDate(limite.getUTCDate() + (5 - diaBase))
-  } else {
-    // Jueves o viernes: 3 días hábiles.
-    let faltan = 3
-    while (faltan > 0) {
-      limite.setUTCDate(limite.getUTCDate() + 1)
-      const d = limite.getUTCDay()
-      if (d !== 0 && d !== 6) faltan--
-    }
-  }
-  // Se devuelve en el instante real (UTC).
-  return new Date(limite.getTime() + DESFASE_COLOMBIA_HORAS * 3600 * 1000)
+export function sumarDias(desde: Date, dias: number): Date {
+  return new Date(desde.getTime() + dias * 86400000)
 }
 
-export function limiteParaDecidir(finReunion: Date = new Date()): Date {
-  return new Date(finReunion.getTime() + HORAS_PARA_DECIDIR * 3600 * 1000)
+/** ¿Se descuentan los US$97 si hoy contrata este plan? */
+export function abonoVigente(
+  p: { vista_previa_pagada_en?: string | null; vista_previa_abono_hasta?: string | null },
+  planNuevo: string,
+  ahora: Date = new Date(),
+): boolean {
+  if (!p.vista_previa_pagada_en) return false
+  if (!PLANES_CON_ABONO.includes(planNuevo)) return false
+  // Mientras se estructura todavía no corren los 7 días: el abono sigue vigente.
+  if (!p.vista_previa_abono_hasta) return true
+  return new Date(p.vista_previa_abono_hasta).getTime() >= ahora.getTime()
 }
 
 export function formatoFechaColombia(fecha: string | Date): string {
@@ -55,9 +65,21 @@ export function formatoFechaColombia(fecha: string | Date): string {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
-    hour: 'numeric',
-    minute: '2-digit',
   })
+}
+
+/**
+ * ¿Este proyecto ya arrancó su estructuración cuando el cliente pagó los US$97?
+ * Entonces, al pagar el plan, NO se vuelve a arrancar desde cero.
+ */
+export async function yaEstructuradoEnVistaPrevia(db: SupabaseClient, proyectoId: string): Promise<boolean> {
+  const { data, error } = await db
+    .from('proyectos_clientes_serving')
+    .select('vista_previa_pagada_en, fecha_dia_cero')
+    .eq('id', proyectoId)
+    .maybeSingle<{ vista_previa_pagada_en: string | null; fecha_dia_cero: string | null }>()
+  if (error || !data) return false
+  return Boolean(data.vista_previa_pagada_en && data.fecha_dia_cero)
 }
 
 function admin() {
@@ -84,11 +106,12 @@ async function borrarCarpeta(supabase: ReturnType<typeof admin>, carpeta: string
 }
 
 /**
- * Cierra una vista previa vencida: borra los archivos y el proyecto (lo que depende
- * de él se borra solo en cascada) y deja un registro SIN datos del cliente.
+ * Cierra una vista previa vencida (pasó el mes sin contratar): borra los archivos y el
+ * proyecto (lo que depende de él se borra solo en cascada) y deja un registro SIN datos
+ * del cliente. La cuenta del cliente NO se borra.
  * Si falla el borrado de archivos, NO borra el proyecto: se reintenta mañana.
  */
-export async function cerrarVistaPrevia(proyectoId: string, motivo: 'sin_cita' | 'sin_decision'): Promise<void> {
+export async function cerrarVistaPrevia(proyectoId: string, motivo: 'mes_vencido'): Promise<void> {
   const supabase = admin()
   const archivos = await borrarCarpeta(supabase, proyectoId)
   const { error } = await supabase.from('proyectos_clientes_serving').delete().eq('id', proyectoId)

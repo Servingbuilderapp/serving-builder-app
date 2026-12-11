@@ -21,7 +21,7 @@ import {
   PLAN_EMPRENDEDOR,
   NOMBRE_PLAN_EMPRENDEDOR,
   MONTO_EMPRENDEDOR_COP,
-  COMISION_EMPRENDEDOR_PCT,
+  comisionEmprendedor,
   INCLUYE_EMPRENDEDOR,
   DECLARACION_EMPRENDEDOR,
   ANEXO_EMPRENDEDOR,
@@ -44,9 +44,17 @@ import {
   NOMBRE_PLAN_IMPULSO,
   MONTO_IMPULSO_COP,
   INCLUYE_IMPULSO,
-  ANEXO_IMPULSO,
   COMISION_IMPULSO_PCT,
+  comisionConAliado,
+  anexoImpulsoConComision,
 } from '@/lib/planImpulso'
+import {
+  PLAN_VISTA_PREVIA,
+  NOMBRE_VISTA_PREVIA,
+  PRECIO_VISTA_PREVIA_USD,
+  DIAS_PARA_ABONAR,
+  DIAS_GUARDADO,
+} from '@/lib/vistaPrevia'
 
 const TASA_COP_POR_USD = 3493 // Actualizar periódicamente según la TRM del día
 
@@ -146,6 +154,8 @@ function ContratarContent() {
   const esEmprendedor = planSlug === PLAN_EMPRENDEDOR
   const esImpulso = planSlug === PLAN_IMPULSO
   const esReconstruir = planSlug === PLAN_RECONSTRUIR
+  // Ver el proyecto estructurado antes de pagar: US$97, precio único (10 dic 2026).
+  const esVistaPrevia = planSlug === PLAN_VISTA_PREVIA
   // Los planes avalados piden declaración y prueba, y Serving aprueba antes del pago.
   const esAvalado = esEmprendedor || esReconstruir
   // Planes con comisión de éxito propia que no cambia con el código de aliado.
@@ -158,8 +168,17 @@ function ContratarContent() {
         resumen: 'Estructuración orientada específicamente a la postulación al Fondo Emprender.',
         incluye: [] as string[],
       }
-    : (PLANES[planSlug] || PLANES.esencial)
-  const montoUsd = COBRO_EXTERIOR.precioUsdFijo[planSlug] ?? Math.round(plan.montoCop / TASA_COP_POR_USD)
+    : esVistaPrevia
+      ? {
+          nombre: NOMBRE_VISTA_PREVIA,
+          montoCop: 0,
+          resumen: 'Estructuramos tu proyecto y buscamos tus convocatorias antes de que pagues tu plan.',
+          incluye: [] as string[],
+        }
+      : (PLANES[planSlug] || PLANES.esencial)
+  const montoUsd = esVistaPrevia
+    ? PRECIO_VISTA_PREVIA_USD
+    : COBRO_EXTERIOR.precioUsdFijo[planSlug] ?? Math.round(plan.montoCop / TASA_COP_POR_USD)
 
   const [step, setStep] = useState<1 | 2>(1)
   // Fondo Emprender solo aplica en Colombia: arranca ya con Colombia elegido.
@@ -169,6 +188,36 @@ function ContratarContent() {
   const [loading, setLoading] = useState(false)
   const [proyectoId, setProyectoId] = useState<string | null>(null)
   const [passwordTemporal, setPasswordTemporal] = useState<string | null>(null)
+  // Si ya pagó los US$97 para ver su proyecto, el plan se firma sobre ese proyecto.
+  const [desdeVistaPrevia, setDesdeVistaPrevia] = useState(false)
+  const [abonoUsd, setAbonoUsd] = useState(0)
+  // TRM del día (la misma que usa el cobro) para mostrar los US$97 en pesos + IVA en Colombia.
+  const [tasaDia, setTasaDia] = useState<{ tasa: number; iva: number } | null>(null)
+  React.useEffect(() => {
+    if (!esVistaPrevia) return
+    let vivo = true
+    fetch('/api/tasa-cambio')
+      .then((r) => r.json())
+      .then((d) => {
+        if (vivo && Number(d?.tasa) > 0) setTasaDia({ tasa: Number(d.tasa), iva: Number(d.iva) || 0.19 })
+      })
+      .catch(() => {})
+    return () => {
+      vivo = false
+    }
+  }, [esVistaPrevia])
+  const vistaPreviaCop = tasaDia
+    ? (() => {
+        const base = Math.round((PRECIO_VISTA_PREVIA_USD * tasaDia.tasa) / 1000) * 1000
+        return { base, total: base + Math.round(base * tasaDia.iva) }
+      })()
+    : null
+  const textoPrecioVistaPrevia =
+    pais === 'colombia'
+      ? vistaPreviaCop
+        ? `${formatCOP(vistaPreviaCop.base)} + IVA (${formatCOP(vistaPreviaCop.total)} en total), equivalente a US$${PRECIO_VISTA_PREVIA_USD} con la TRM de hoy`
+        : `El equivalente de US$${PRECIO_VISTA_PREVIA_USD} en pesos con la TRM de hoy, más IVA`
+      : `US$${PRECIO_VISTA_PREVIA_USD}`
   const [error, setError] = useState('')
   const [verticalDiagnostico, setVerticalDiagnostico] = useState<string | null>(null)
   const [contratoLeido, setContratoLeido] = useState(false)
@@ -230,8 +279,11 @@ function ContratarContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Comisión de éxito propia del plan elegido (Impulso, Reconstruir o Emprendedor).
+  const comisionPlan = comisionFija !== null ? comisionConAliado(comisionFija, aliado?.porcentaje) : esEmprendedor ? comisionEmprendedor(aliado?.porcentaje) : null
+
   const textoContratoFinal = aliado ? textoContratoConAliado(TEXTO_CONTRATO, aliado.porcentaje) : TEXTO_CONTRATO
-  const anexoEmprendedorFinal = aliado ? anexoEmprendedorConAliado(aliado.porcentaje) : ANEXO_EMPRENDEDOR
+  const anexoEmprendedorFinal = aliado ? anexoEmprendedorConAliado(comisionEmprendedor(aliado.porcentaje)) : ANEXO_EMPRENDEDOR
 
   const handleFirmar = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -261,6 +313,8 @@ function ContratarContent() {
       if (!res.ok) throw new Error(data.error || 'Error al crear el proyecto')
       setProyectoId(data.proyectoId)
       setPasswordTemporal(data.passwordTemporal || null)
+      setDesdeVistaPrevia(data.desdeVistaPrevia === true)
+      setAbonoUsd(Number(data.abonoUsd) || 0)
       setStep(2)
     } catch (err: any) {
       setError(err.message || 'Hubo un problema. Intenta de nuevo.')
@@ -342,25 +396,24 @@ function ContratarContent() {
               </p>
               <h3 className="text-xl font-black text-color-base-content">Quiero ver mi proyecto estructurado antes de pagar</h3>
               <p className="text-sm font-bold text-color-base-content">
-                Estructuramos tu proyecto, lo dejamos listo con las convocatorias que encajan con él y te lo mostramos terminado, antes de que pagues.
+                US${PRECIO_VISTA_PREVIA_USD}, precio único (en Colombia, su equivalente en pesos con la TRM del día + IVA). Estructuramos tu proyecto y buscamos las convocatorias que encajan con él, antes de que pagues tu plan.
               </p>
               <ul className="space-y-1 text-sm text-color-base-content/80">
-                <li>1. Haces el diagnóstico gratuito y envías tu documento.</li>
-                <li>2. Agendas una reunión de 15 minutos dentro de esta misma semana.</li>
-                <li>3. En la reunión ves tu proyecto y decides. Si necesitas pensarlo, tienes 48 horas desde que termina la reunión.</li>
+                <li>1. Haces el diagnóstico gratuito, envías tu documento y pagas.</li>
+                <li>2. Ves tu proyecto estructurado (árbol de problemas, cadena de valor, presupuesto y lo demás) y cuántas convocatorias tienen un encaje de 60 % o más.</li>
+                <li>3. Decides si contratas tu plan para postular. Si contratas Élite o Estratégica en los {DIAS_PARA_ABONAR} días siguientes, te descontamos los US${PRECIO_VISTA_PREVIA_USD}.</li>
               </ul>
               <p className="text-xs text-color-base-content/60">
-                Si pasado ese plazo no hay decisión, borramos de nuestros archivos todo lo que nos enviaste, incluido tu documento. No lo usamos ni lo conservamos.
+                Con este pago no se postula a ninguna convocatoria. Tu proyecto se guarda {DIAS_GUARDADO} días desde que queda listo; si no contratas, lo borramos junto con tu documento.
               </p>
             </div>
-            <a
-              href={'https://wa.me/573123335966?text=' + encodeURIComponent('Hola, me interesa. Quiero ver mi proyecto estructurado antes de pagar y agendar mi reunión de 15 minutos.')}
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              type="button"
+              onClick={() => setPlanSlug(PLAN_VISTA_PREVIA)}
               className="shrink-0 px-6 py-3 rounded-xl bg-color-primary text-white text-sm font-bold shadow-md hover:opacity-90 transition-opacity text-center"
             >
-              Quiero ver mi proyecto antes de pagar
-            </a>
+              Ver mi proyecto por US${PRECIO_VISTA_PREVIA_USD}
+            </button>
           </GlassCard>
 
           <GlassCard className="p-6 flex flex-col md:flex-row md:items-center gap-4 justify-between">
@@ -406,7 +459,9 @@ function ContratarContent() {
               {plan.nombre}
             </h1>
             <p className="text-color-base-content/60 text-sm">
-              {plan.montoCop === 0
+              {esVistaPrevia
+                ? `US$${PRECIO_VISTA_PREVIA_USD} · en Colombia, su equivalente en pesos con la TRM del día + IVA · se descuenta de Élite o Estratégica si las contratas en ${DIAS_PARA_ABONAR} días`
+                : plan.montoCop === 0
                 ? 'Sin costo de estructuración · solo comisión de éxito si el proyecto es aprobado'
                 : pais === 'internacional'
                   ? `$${montoUsd.toLocaleString('en-US')} USD · pago único`
@@ -513,8 +568,8 @@ function ContratarContent() {
                 )}
                 {aliado && (
                   <p className="text-xs text-emerald-700 font-bold mt-1">
-                    {comisionFija !== null
-                      ? `Código válido: llegaste recomendado por ${aliado.nombre}. En este plan tu comisión de éxito es del ${comisionFija} %, como dice el anexo del contrato de abajo.`
+                    {comisionPlan !== null
+                      ? `Código válido: llegaste recomendado por ${aliado.nombre}. En este plan tu comisión de éxito es del ${comisionPlan} %, como dice el anexo del contrato de abajo.`
                       : `Código válido: llegaste recomendado por ${aliado.nombre}. Tu comisión de éxito queda en ${aliado.porcentaje} %, y así aparece en el contrato de abajo.`}
                   </p>
                 )}
@@ -561,12 +616,26 @@ function ContratarContent() {
                 </div>
               )}
 
+              {esVistaPrevia ? (
+                <div className="p-5 rounded-2xl bg-color-base-content/5 border border-color-base-content/10 space-y-2 text-sm text-color-base-content">
+                  <h4 className="text-xs font-black uppercase tracking-widest">Lo que pagas y lo que recibes</h4>
+                  <p>
+                    Pagas una sola vez, con Bold: US${PRECIO_VISTA_PREVIA_USD} desde otro país, o en Colombia su
+                    equivalente en pesos con la TRM del día, más IVA.
+                    {pais === 'colombia' && vistaPreviaCop ? ` Hoy: ${formatCOP(vistaPreviaCop.total)} con IVA.` : ''}
+                  </p>
+                  <p>Estructuramos tu proyecto y buscamos tus convocatorias. Ves tu proyecto y cuántas convocatorias tienen un encaje de 60 % o más. No se postula a ninguna.</p>
+                  <p>Si contratas la Estructuración Élite o la Estructuración Estratégica en los {DIAS_PARA_ABONAR} días calendario siguientes a que tu proyecto quede listo, te descontamos los US${PRECIO_VISTA_PREVIA_USD}. Este valor no se devuelve en dinero.</p>
+                  <p>Tu proyecto se guarda {DIAS_GUARDADO} días desde que queda listo. Si no contratas, lo borramos junto con tu documento. Tu cuenta no se borra.</p>
+                </div>
+              ) : (
               <ResumenContrato
                 unMes={esEmprendedor || esImpulso || esReconstruir}
                 comisionPct={
-                  comisionFija ?? (aliado ? aliado.porcentaje : esEmprendedor ? COMISION_EMPRENDEDOR_PCT : undefined)
+                  comisionPlan ?? (aliado ? aliado.porcentaje : undefined)
                 }
               />
+              )}
 
               <div className="p-5 rounded-2xl bg-color-base-content/5 border border-color-base-content/10 space-y-3">
                 <h4 className="text-xs font-black uppercase tracking-widest text-[#1f1f1f]">
@@ -584,7 +653,7 @@ function ContratarContent() {
                   {esEmprendedor
                     ? textoContratoFinal + '\n\n' + anexoEmprendedorFinal
                     : esImpulso
-                      ? textoContratoFinal + '\n\n' + ANEXO_IMPULSO
+                      ? textoContratoFinal + '\n\n' + anexoImpulsoConComision(comisionPlan ?? COMISION_IMPULSO_PCT)
                       : esReconstruir
                         ? textoContratoFinal + '\n\n' + ANEXO_RECONSTRUIR
                         : textoContratoFinal}
@@ -695,11 +764,61 @@ function ContratarContent() {
             </div>
           )}
 
-          {step === 2 && !esAvalado && (
+          {step === 2 && esVistaPrevia && (
+            <div className="space-y-6 text-center">
+              <CheckCircle2 className="h-14 w-14 text-emerald-500 mx-auto" />
+              <h2 className="text-xl font-black text-color-base-content">Falta un paso: el pago</h2>
+              <p className="text-sm text-color-base-content/70 max-w-md mx-auto">
+                Apenas se confirme el pago empezamos a estructurar tu proyecto. Te avisamos por correo cuando esté listo
+                para que lo veas.
+              </p>
+              {proyectoId && (
+                <SubirDocumentoAlFirmar
+                  proyectoId={proyectoId}
+                  correo={formData.correoCliente}
+                  passwordTemporal={passwordTemporal}
+                  cuandoArranca="Tu documento queda guardado y empezamos a estructurar apenas se confirme el pago."
+                />
+              )}
+              {passwordTemporal && (
+                <div className="text-left p-5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2">
+                  <p className="text-xs font-black uppercase tracking-widest text-emerald-700">
+                    {t('contratar.acceso_titulo')}
+                  </p>
+                  <p className="text-sm text-color-base-content">
+                    {t('contratar.acceso_correo')} <strong>{formData.correoCliente}</strong>
+                  </p>
+                  <p className="text-sm text-color-base-content">
+                    {t('contratar.acceso_password')} <strong className="font-mono">{passwordTemporal}</strong>
+                  </p>
+                </div>
+              )}
+              {proyectoId && (
+                <div className="text-left p-6 rounded-2xl bg-color-base-content/5 border border-color-base-content/10 space-y-4">
+                  <p className="text-sm font-bold text-color-base-content">Valor: {textoPrecioVistaPrevia}</p>
+                  <BotonPagoBold
+                    endpoint="/api/proyectos/bold/iniciar"
+                    campoId="proyectoId"
+                    id={proyectoId}
+                    texto="Pagar"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {step === 2 && !esAvalado && !esVistaPrevia && (
             <div className="space-y-6 text-center">
               <CheckCircle2 className="h-14 w-14 text-emerald-500 mx-auto" />
               <h2 className="text-xl font-black text-color-base-content">{t('contratar.titulo_exito')}</h2>
-              {proyectoId && (
+              {desdeVistaPrevia && (
+                <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-800 text-left">
+                  {abonoUsd > 0
+                    ? `Tu proyecto ya está estructurado y te descontamos los US$${abonoUsd} que pagaste para verlo. El botón de pago automático ya cobra el valor con el descuento.`
+                    : 'Tu proyecto ya está estructurado: seguimos desde donde quedó.'}
+                </div>
+              )}
+              {proyectoId && !desdeVistaPrevia && (
                 <SubirDocumentoAlFirmar
                   proyectoId={proyectoId}
                   correo={formData.correoCliente}

@@ -7,6 +7,7 @@ import { cabecerasInternas } from '@/lib/candadoMotores'
 import { lanzarBusquedaConvocatorias } from '@/lib/lanzarBusquedaConvocatorias'
 import { vencimientoTrasPago } from '@/lib/empresarial/membresia'
 import { registrarPagoPostGane } from '@/lib/ofertaPostGane'
+import { yaEstructuradoEnVistaPrevia } from '@/lib/vistaPrevia'
 
 export const dynamic = 'force-dynamic'
 
@@ -77,6 +78,15 @@ export async function POST(req: Request) {
     if (academiaYa.data || proyectoYa.data || membresiaYa.data || abanicoYa.data || caminoAYa.data || formulacionYa.data || saldoYa.data) {
       return NextResponse.json({ recibido: true, yaProcesado: true })
     }
+    // Pago de US$97 para ver el proyecto antes de pagar (si falta el SQL nuevo, no frena nada).
+    const vistaPreviaYa = await supabaseAdmin
+      .from('proyectos_clientes_serving')
+      .select('id')
+      .eq('vista_previa_bold_payment_id', paymentId)
+      .maybeSingle()
+    if (vistaPreviaYa.data) {
+      return NextResponse.json({ recibido: true, yaProcesado: true })
+    }
   }
 
   // 1) Academia
@@ -92,6 +102,34 @@ export async function POST(req: Request) {
         .from('academia_compras')
         .update({ estado: 'pagado', fecha_pago: new Date().toISOString(), bold_payment_id: paymentId || null })
         .eq('id', compra.id)
+    }
+    return NextResponse.json({ recibido: true })
+  }
+
+  // 1a) Ver mi proyecto estructurado antes de pagar (US$97). Se reconoce por su número de
+  // orden propio. El proyecto sigue 'pendiente_pago' (el plan no está pagado), pero la
+  // estructuración y la búsqueda de convocatorias arrancan. El cliente no postula.
+  const { data: proyectoVistaPrevia } = await supabaseAdmin
+    .from('proyectos_clientes_serving')
+    .select('id, vista_previa_estado')
+    .eq('vista_previa_bold_order_id', referencia)
+    .maybeSingle()
+
+  if (proyectoVistaPrevia) {
+    if (proyectoVistaPrevia.vista_previa_estado === 'por_pagar') {
+      await supabaseAdmin
+        .from('proyectos_clientes_serving')
+        .update({
+          vista_previa_estado: 'pagada',
+          vista_previa_pagada_en: new Date().toISOString(),
+          vista_previa_bold_payment_id: paymentId || null,
+        })
+        .eq('id', proyectoVistaPrevia.id)
+
+      const origen = new URL(req.url).origin
+      after(async () => {
+        await arrancarEstructuracion(String(proyectoVistaPrevia.id), origen)
+      })
     }
     return NextResponse.json({ recibido: true })
   }
@@ -139,8 +177,11 @@ export async function POST(req: Request) {
         .update({ estado_actual: 'pagado', bold_payment_id: paymentId || null })
         .eq('id', proyecto.id)
 
+      // Si ya se estructuró cuando pagó los US$97 para verlo, NO se vuelve a empezar:
+      // el proyecto sigue desde donde quedó (las convocatorias ya encontradas le aparecen al cliente).
       const origen = new URL(req.url).origin
       after(async () => {
+        if (await yaEstructuradoEnVistaPrevia(supabaseAdmin, String(proyecto.id))) return
         await arrancarEstructuracion(String(proyecto.id), origen)
       })
     }

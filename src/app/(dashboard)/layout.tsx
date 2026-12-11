@@ -142,7 +142,9 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
   // convocatorias al cliente y no ha respondido alguna, solo ve esa pantalla
   // hasta responder «Quiero postular», «Esperar» o «Descartar» en cada una.
   let porResponder: ConvocatoriaPorResponder[] = []
-  if (!puerta && !esAdmin && !esSocio && proyecto?.id) {
+  // Quien pagó solo los US$97 para ver su proyecto (sigue 'pendiente_pago') no postula:
+  // no se le muestra esta pantalla hasta que pague su plan.
+  if (!puerta && !esAdmin && !esSocio && proyecto?.id && proyecto.estado_actual !== 'pendiente_pago') {
     try {
       const { data: pendientes } = await supabaseAdmin
         .from('convocatorias_candidatas_proyecto')

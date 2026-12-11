@@ -2,19 +2,26 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { motorAutorizado } from '@/lib/candadoMotores'
 import { buildEmailTemplate, sendEmail } from '@/lib/email'
-import { cerrarVistaPrevia, formatoFechaColombia } from '@/lib/vistaPrevia'
+import {
+  cerrarVistaPrevia,
+  formatoFechaColombia,
+  sumarDias,
+  DIAS_PARA_ABONAR,
+  DIAS_GUARDADO,
+  PRECIO_VISTA_PREVIA_USD,
+} from '@/lib/vistaPrevia'
 
 /**
- * RELOJ DE LA VISTA PREVIA — se llama una vez al día desde vercel.json.
+ * RELOJ DE «VER MI PROYECTO ANTES DE PAGAR» (US$97) — se llama una vez al día desde vercel.json.
  *
- * Para cada proyecto con vista previa abierta:
- *   - Si ya no está pendiente de pago (pagó), se apaga el reloj.
- *   - Esperando cita: si pasó el límite para agendar → se cierra y se borra todo.
- *     Si falta 48 horas o menos y no se ha avisado → recordatorio con la fecha exacta
- *     (el recordatorio NO amplía el plazo).
- *   - Reunión hecha: si pasaron las 48 horas sin decisión → se cierra y se borra todo.
+ * Para cada proyecto que pagó los US$97 y todavía no contrató su plan:
+ *   - 'pagada' y el proyecto ya quedó estructurado → pasa a 'lista'. Desde hoy corren
+ *     los 7 días calendario del abono y el mes de guardado. Se le avisa al cliente.
+ *   - 'lista': 2 días antes de que se acabe el abono → recordatorio (no amplía el plazo).
+ *     5 días antes del borrado → aviso. Pasado el mes sin contratar → se borra todo.
+ *   - 'conservar' (hay acuerdo verbal o escrito) y 'contratada' (ya firmó un plan) no se tocan.
  *
- * Como corre una vez al día, el borrado puede llegar hasta ~24 horas después del plazo.
+ * Como corre una vez al día, cada paso puede llegar hasta ~24 horas después.
  * Se puede probar con ?probar=1: no envía ni borra nada, solo muestra qué haría.
  */
 
@@ -22,7 +29,22 @@ export const maxDuration = 300
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
 
-const HORAS_AVISO_PREVIO = 48
+const DIAS_AVISO_ABONO = 2
+const DIAS_AVISO_BORRADO = 5
+
+type Fila = {
+  id: string
+  nombre_cliente: string | null
+  correo_cliente: string | null
+  nombre_iniciativa: string | null
+  estado_actual: string | null
+  listo_para_encaje: boolean | null
+  vista_previa_estado: string | null
+  vista_previa_abono_hasta: string | null
+  vista_previa_borrar_el: string | null
+  vista_previa_recordatorio_enviado: boolean | null
+  vista_previa_aviso_borrado_enviado: boolean | null
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -30,107 +52,165 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
     }
     const soloProbar = req.nextUrl.searchParams.get('probar') === '1'
-    const ahora = Date.now()
+    const ahora = new Date()
+    const origen = req.nextUrl.origin
 
-    const { data: proyectos, error } = await supabase
+    const { data, error } = await supabase
       .from('proyectos_clientes_serving')
       .select(
-        'id, nombre_cliente, correo_cliente, nombre_iniciativa, estado_actual, vista_previa_estado, vista_previa_agendar_hasta, vista_previa_decidir_hasta, vista_previa_recordatorio_enviado',
+        'id, nombre_cliente, correo_cliente, nombre_iniciativa, estado_actual, listo_para_encaje, vista_previa_estado, vista_previa_abono_hasta, vista_previa_borrar_el, vista_previa_recordatorio_enviado, vista_previa_aviso_borrado_enviado',
       )
-      .not('vista_previa_estado', 'is', null)
+      .in('vista_previa_estado', ['pagada', 'lista'])
     if (error) {
       console.error('Vista previa: no se pudo leer la lista:', JSON.stringify(error))
       return NextResponse.json({ error: 'No se pudo consultar la lista de proyectos' }, { status: 500 })
     }
 
-    const resultado = { apagados: [] as string[], recordatorios: [] as string[], cerrados: [] as string[], errores: [] as string[] }
+    const resultado = {
+      listos: [] as string[],
+      avisosAbono: [] as string[],
+      avisosBorrado: [] as string[],
+      borrados: [] as string[],
+      errores: [] as string[],
+    }
 
-    for (const p of proyectos || []) {
+    for (const p of (data || []) as Fila[]) {
       const id = String(p.id)
       try {
-        if (p.estado_actual !== 'pendiente_pago') {
-          if (!soloProbar) {
-            await supabase
-              .from('proyectos_clientes_serving')
-              .update({ vista_previa_estado: null, vista_previa_agendar_hasta: null, vista_previa_decidir_hasta: null })
-              .eq('id', id)
-          }
-          resultado.apagados.push(id)
-          continue
-        }
+        // Ya pagó su plan por otro camino: el reloj no aplica.
+        if (p.estado_actual !== 'pendiente_pago') continue
 
         const correo = p.correo_cliente ? String(p.correo_cliente) : ''
         const nombre = p.nombre_cliente ? String(p.nombre_cliente).split(' ')[0] : 'Hola'
+        const proyecto = p.nombre_iniciativa || 'tu proyecto'
 
-        if (p.vista_previa_estado === 'esperando_cita' && p.vista_previa_agendar_hasta) {
-          const limite = new Date(p.vista_previa_agendar_hasta).getTime()
-          if (limite <= ahora) {
-            if (!soloProbar) {
-              await cerrarVistaPrevia(id, 'sin_cita')
-              if (correo) {
-                await sendEmail({
-                  to: correo,
-                  subject: 'Cerramos tu caso y borramos tus archivos',
-                  html: buildEmailTemplate({
-                    title: 'Cerramos tu caso',
-                    greeting: `${nombre},`,
-                    bodyLines: [
-                      'No quedó agendada la reunión dentro del plazo, así que cerramos tu caso.',
-                      'Como te dijimos desde el principio, borramos de nuestros archivos todo lo que nos enviaste, incluido tu documento. No lo usamos ni lo conservamos.',
-                      'Si más adelante quieres retomar, con gusto empezamos de nuevo.',
-                    ],
-                  }),
-                })
-              }
-            }
-            resultado.cerrados.push(id)
-          } else if (!p.vista_previa_recordatorio_enviado && limite - ahora <= HORAS_AVISO_PREVIO * 3600 * 1000) {
-            if (!soloProbar && correo) {
-              const envio = await sendEmail({
+        // 1) Quedó estructurado → empiezan los 7 días del abono y el mes de guardado.
+        if (p.vista_previa_estado === 'pagada') {
+          if (p.listo_para_encaje !== true) continue
+          const abonoHasta = sumarDias(ahora, DIAS_PARA_ABONAR)
+          const borrarEl = sumarDias(ahora, DIAS_GUARDADO)
+          const { count } = await supabase
+            .from('convocatorias_candidatas_proyecto')
+            .select('id', { count: 'exact', head: true })
+            .eq('id_proyecto', id)
+            .eq('seleccionada', true)
+          if (!soloProbar) {
+            await supabase
+              .from('proyectos_clientes_serving')
+              .update({
+                vista_previa_estado: 'lista',
+                vista_previa_lista_en: ahora.toISOString(),
+                vista_previa_abono_hasta: abonoHasta.toISOString(),
+                vista_previa_borrar_el: borrarEl.toISOString(),
+                vista_previa_recordatorio_enviado: false,
+                vista_previa_aviso_borrado_enviado: false,
+              })
+              .eq('id', id)
+            if (correo) {
+              await sendEmail({
                 to: correo,
-                subject: 'Agenda tu reunión de 15 minutos antes de esta fecha',
+                subject: 'Tu proyecto ya está estructurado',
                 html: buildEmailTemplate({
-                  title: 'Agenda tu reunión',
+                  title: 'Tu proyecto ya está estructurado',
                   greeting: `${nombre},`,
                   bodyLines: [
-                    `Tu reunión de 15 minutos debe quedar agendada a más tardar el ${formatoFechaColombia(p.vista_previa_agendar_hasta)}.`,
-                    'Este aviso no amplía el plazo. Pasada esa fecha cerramos tu caso y borramos de nuestros archivos todo lo que nos enviaste, incluido tu documento.',
-                    'Escríbenos por WhatsApp al 312 333 5966 para agendar.',
+                    `Terminamos de estructurar ${proyecto}: árbol de problemas, cadena de valor, presupuesto y todo lo demás.`,
+                    count && count > 0
+                      ? `Encontramos ${count} ${count === 1 ? 'convocatoria' : 'convocatorias'} con un encaje de 60 % o más.`
+                      : 'Seguimos buscando convocatorias con un encaje de 60 % o más para tu proyecto.',
+                    `Para postular, elige tu plan desde tu panel. Si contratas la Estructuración Élite, la Estructuración Estratégica o el Plan Impulso a más tardar el ${formatoFechaColombia(abonoHasta)}, te descontamos los US$${PRECIO_VISTA_PREVIA_USD} que ya pagaste.`,
+                    `Tu proyecto se guarda hasta el ${formatoFechaColombia(borrarEl)}. Si no contratas, ese día lo borramos.`,
                   ],
-                  ctaText: 'Agendar por WhatsApp',
-                  ctaUrl: 'https://wa.me/573123335966',
+                  ctaText: 'Ver mi panel',
+                  ctaUrl: `${origen}/dashboard`,
                 }),
               })
-              if (envio.success) {
-                await supabase.from('proyectos_clientes_serving').update({ vista_previa_recordatorio_enviado: true }).eq('id', id)
-              }
             }
-            resultado.recordatorios.push(id)
           }
+          resultado.listos.push(id)
+          continue
         }
 
-        if (p.vista_previa_estado === 'reunion_hecha' && p.vista_previa_decidir_hasta) {
-          if (new Date(p.vista_previa_decidir_hasta).getTime() <= ahora) {
-            if (!soloProbar) {
-              await cerrarVistaPrevia(id, 'sin_decision')
-              if (correo) {
-                await sendEmail({
-                  to: correo,
-                  subject: 'Cerramos tu caso y borramos tus archivos',
-                  html: buildEmailTemplate({
-                    title: 'Cerramos tu caso',
-                    greeting: `${nombre},`,
-                    bodyLines: [
-                      'Pasaron las 48 horas después de la reunión y no recibimos tu decisión, así que cerramos tu caso.',
-                      'Como te dijimos desde el principio, borramos de nuestros archivos todo lo que nos enviaste, incluido tu documento. No lo usamos ni lo conservamos.',
-                      'Si más adelante quieres retomar, con gusto empezamos de nuevo.',
-                    ],
-                  }),
-                })
-              }
+        // 2) Lista: recordatorio del abono, aviso de borrado y borrado.
+        const borrarEl = p.vista_previa_borrar_el ? new Date(p.vista_previa_borrar_el) : null
+        const abonoHasta = p.vista_previa_abono_hasta ? new Date(p.vista_previa_abono_hasta) : null
+
+        if (borrarEl && borrarEl.getTime() <= ahora.getTime()) {
+          if (!soloProbar) {
+            await cerrarVistaPrevia(id, 'mes_vencido')
+            if (correo) {
+              await sendEmail({
+                to: correo,
+                subject: 'Borramos tu proyecto',
+                html: buildEmailTemplate({
+                  title: 'Borramos tu proyecto',
+                  greeting: `${nombre},`,
+                  bodyLines: [
+                    'Pasó el mes sin que contrataras tu plan, así que cerramos tu caso.',
+                    'Como te dijimos desde el principio, borramos de nuestros archivos todo lo que nos enviaste, incluido tu documento y el proyecto estructurado. Tu cuenta sigue activa.',
+                    'Si más adelante quieres retomar, con gusto empezamos de nuevo.',
+                  ],
+                }),
+              })
             }
-            resultado.cerrados.push(id)
           }
+          resultado.borrados.push(id)
+          continue
+        }
+
+        if (
+          abonoHasta &&
+          !p.vista_previa_recordatorio_enviado &&
+          abonoHasta.getTime() > ahora.getTime() &&
+          abonoHasta.getTime() - ahora.getTime() <= DIAS_AVISO_ABONO * 86400000
+        ) {
+          if (!soloProbar && correo) {
+            const envio = await sendEmail({
+              to: correo,
+              subject: `Tus US$${PRECIO_VISTA_PREVIA_USD} se descuentan solo hasta el ${formatoFechaColombia(abonoHasta)}`,
+              html: buildEmailTemplate({
+                title: 'Se acaba el descuento',
+                greeting: `${nombre},`,
+                bodyLines: [
+                  `Si contratas la Estructuración Élite, la Estructuración Estratégica o el Plan Impulso a más tardar el ${formatoFechaColombia(abonoHasta)}, te descontamos los US$${PRECIO_VISTA_PREVIA_USD} que pagaste para ver tu proyecto.`,
+                  'Este aviso no amplía el plazo.',
+                ],
+                ctaText: 'Elegir mi plan',
+                ctaUrl: `${origen}/contratar`,
+              }),
+            })
+            if (envio.success) {
+              await supabase.from('proyectos_clientes_serving').update({ vista_previa_recordatorio_enviado: true }).eq('id', id)
+            }
+          }
+          resultado.avisosAbono.push(id)
+        }
+
+        if (
+          borrarEl &&
+          !p.vista_previa_aviso_borrado_enviado &&
+          borrarEl.getTime() - ahora.getTime() <= DIAS_AVISO_BORRADO * 86400000
+        ) {
+          if (!soloProbar && correo) {
+            const envio = await sendEmail({
+              to: correo,
+              subject: `Tu proyecto se borra el ${formatoFechaColombia(borrarEl)}`,
+              html: buildEmailTemplate({
+                title: 'Tu proyecto se borra pronto',
+                greeting: `${nombre},`,
+                bodyLines: [
+                  `Tu proyecto estructurado se guarda hasta el ${formatoFechaColombia(borrarEl)}. Si no contratas tu plan antes, ese día lo borramos junto con tu documento.`,
+                  'Este aviso no amplía el plazo. Si quieres conversarlo, escríbenos por WhatsApp.',
+                ],
+                ctaText: 'Elegir mi plan',
+                ctaUrl: `${origen}/contratar`,
+              }),
+            })
+            if (envio.success) {
+              await supabase.from('proyectos_clientes_serving').update({ vista_previa_aviso_borrado_enviado: true }).eq('id', id)
+            }
+          }
+          resultado.avisosBorrado.push(id)
         }
       } catch (e) {
         console.error(`Vista previa: error con el proyecto ${id}:`, e)
@@ -138,7 +218,7 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    return NextResponse.json({ ok: true, probar: soloProbar, revisados: (proyectos || []).length, ...resultado })
+    return NextResponse.json({ ok: true, probar: soloProbar, revisados: (data || []).length, ...resultado })
   } catch (err) {
     console.error('Error en vista-previa-vencidas:', err)
     return NextResponse.json({ error: 'Error revisando las vistas previas' }, { status: 500 })

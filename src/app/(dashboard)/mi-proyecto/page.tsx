@@ -51,7 +51,7 @@ async function contenidoMiProyecto(vista: ProyectoVisto) {
   const { data: proyecto } = vista.proyectoId
     ? await supabase
         .from('proyectos_clientes_serving')
-        .select('id, nombre_iniciativa, estado_actual, plan_pago, dossier_markdown')
+        .select('id, nombre_iniciativa, estado_actual, plan_pago, dossier_markdown, vista_previa_estado')
         .eq('id', vista.proyectoId)
         .maybeSingle()
     : { data: null }
@@ -78,7 +78,11 @@ async function contenidoMiProyecto(vista: ProyectoVisto) {
     'postulado',
   ]
   const activo = ESTADOS_CON_PAGO_CONFIRMADO.includes(estado)
-  if (!activo) return <AvancePendienteDePago nombreProyecto={nombreProyecto} />
+  // Ver el proyecto antes de pagar (US$97): el cliente no lo tiene en su panel; el equipo sí,
+  // para mostrárselo desde la pantalla de Serving.
+  const vistaPreviaParaEquipo =
+    vista.vistaEquipo && proyecto.plan_pago === 'vista_previa' && Boolean(proyecto.vista_previa_estado)
+  if (!activo && !vistaPreviaParaEquipo) return <AvancePendienteDePago nombreProyecto={nombreProyecto} />
 
   const proyectoId = String(proyecto.id)
 
