@@ -8,14 +8,20 @@
  * - Es avalado: la persona declara su situación y Serving la revisa ANTES de
  *   dejarla pagar. Mientras tanto el proyecto queda en 'pendiente_aval'.
  * - Duración: un mes. Al terminar el plan se cierra.
- * - Comisión de éxito: 10 %.
+ * - Comisión de éxito: 5 % (Gonzalo, 10 dic 2026). Si el cliente llega con un
+ *   código de aliado de porcentaje más bajo, se usa el más bajo.
  * - Cobro: botón integrado de Bold (monto firmado en el servidor), un solo pago de $4.760.000.
  */
 
 export const PLAN_EMPRENDEDOR = 'emprendedor'
 export const NOMBRE_PLAN_EMPRENDEDOR = 'Estructuración Emprendedor'
 export const MONTO_EMPRENDEDOR_COP = 4000000 // + IVA
-export const COMISION_EMPRENDEDOR_PCT = 10
+export const COMISION_EMPRENDEDOR_PCT = 5
+
+/** Comisión de éxito del plan Emprendedor: 5 %, o la del aliado si es más baja. */
+export function comisionEmprendedor(porcentajeAliado?: number | null): number {
+  return porcentajeAliado != null ? Math.min(porcentajeAliado, COMISION_EMPRENDEDOR_PCT) : COMISION_EMPRENDEDOR_PCT
+}
 export const MESES_EMPRENDEDOR = 1
 
 /** Estado del proyecto mientras Serving revisa si la persona entra en este plan. */
