@@ -5,7 +5,7 @@ import "./globals.css"
 import { LanguageProvider } from "@/context/LanguageContext"
 import { ToastProvider } from "@/components/ui/ToastProvider"
 import { PayPalProvider } from "@/components/providers/PayPalProvider"
-import { WhatsAppButton } from "@/components/ui/WhatsAppButton"
+import { AsistenteBurbuja } from "@/components/asistente/AsistenteBurbuja"
 
 // Las fuentes viven DENTRO del proyecto (src/app/fonts). Antes se descargaban de Google en cada
 // compilación y, a veces, esa descarga fallaba en Vercel y el despliegue quedaba en Error.
@@ -63,7 +63,7 @@ export default function RootLayout({
           <ToastProvider>
             <PayPalProvider>
               {children}
-              <WhatsAppButton />
+              <AsistenteBurbuja />
             </PayPalProvider>
           </ToastProvider>
         </LanguageProvider>
