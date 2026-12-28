@@ -34,7 +34,7 @@ import { Ayuda } from '@/components/ui/Ayuda'
 import { CaminoFinanciacion } from '@/components/landing/CaminoFinanciacion'
 import { FichasTips } from '@/components/landing/FichasTips'
 import { ExplicacionIaYEquipo } from '@/components/landing/ExplicacionIaYEquipo'
-import { EntradaDosCaminos } from '@/components/landing/EntradaDosCaminos'
+import { PortadaOferta } from '@/components/landing/PortadaOferta'
 import { EnlaceConAcceso, ProveedorAcceso } from '@/components/landing/AccesoDiagnostico'
 
 /* ============================================================================
@@ -76,7 +76,7 @@ const RELIEVE_TARJETA =
 
 interface LandingClientProps {
   user: unknown
-  /* 'portada' = solo los dos caminos. 'financiables' = todo el contenido del Camino B. */
+  /* 'portada' = solo la oferta. 'financiables' = todo el contenido del Camino B. */
   modo?: 'portada' | 'financiables'
   /* Propiedades que enviaba la versión anterior de la página.
      Se dejan opcionales para que el website funcione igual sin importar en qué
@@ -680,7 +680,7 @@ export function LandingClient({ user, modo = 'portada' }: LandingClientProps) {
             ))}
           </nav>
 
-          <div className="hidden md:flex items-center gap-3 shrink-0">
+          <div className={`hidden md:flex items-center gap-3 shrink-0 ${modo === 'portada' ? 'ml-auto' : ''}`}>
             <LanguageSwitcher />
             {user ? (
               <Link
@@ -692,6 +692,16 @@ export function LandingClient({ user, modo = 'portada' }: LandingClientProps) {
             ) : null}
           </div>
 
+          {modo === 'portada' ? (
+            <Link
+              href="/entrar"
+              className={`${user ? 'md:hidden' : ''} shrink-0 text-[15px] font-semibold text-[#F3E7DC] hover:text-[#E3C795] transition-colors`}
+            >
+              {user ? t('w.nav.dashboard') : 'Iniciar sesión'}
+            </Link>
+          ) : null}
+
+          {modo === 'financiables' ? (
           <button
             type="button"
             onClick={() => setMenuAbierto((v) => !v)}
@@ -700,6 +710,7 @@ export function LandingClient({ user, modo = 'portada' }: LandingClientProps) {
           >
             {menuAbierto ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
+          ) : null}
         </div>
 
         {menuAbierto && modo === 'financiables' ? (
@@ -721,8 +732,8 @@ export function LandingClient({ user, modo = 'portada' }: LandingClientProps) {
         ) : null}
       </header>
 
-      {/* ================= LOS DOS CAMINOS (primera pantalla, justo después de la presentación) ================= */}
-      {modo === 'portada' ? <EntradaDosCaminos /> : null}
+      {/* ================= PORTADA: LA OFERTA ================= */}
+      {modo === 'portada' ? <PortadaOferta /> : null}
 
       {modo === 'financiables' ? (
       <>
@@ -1192,7 +1203,13 @@ export function LandingClient({ user, modo = 'portada' }: LandingClientProps) {
         <div className="max-w-[1400px] mx-auto px-5 lg:px-8 py-12 grid md:grid-cols-3 gap-10">
           <div>
             <Marca oscuro neutro={modo === 'portada'} />
-            <p className="mt-4 text-[13px] leading-relaxed max-w-xs">{modo === 'portada' ? 'Creamos proyectos de acuerdo a tu necesidad o momento empresarial.' : t('w.footer.descripcion')}</p>
+            {modo === 'financiables' ? <p className="mt-4 text-[13px] leading-relaxed max-w-xs">{t('w.footer.descripcion')}</p> : null}
+            {modo === 'portada' ? (
+              <nav className="mt-4 flex flex-col gap-2.5 text-[13px]">
+                <Link href="/membresia" className="hover:text-white transition-colors">Membresías</Link>
+                <Link href="/academia" className="hover:text-white transition-colors">Academia</Link>
+              </nav>
+            ) : null}
           </div>
 
           <div>

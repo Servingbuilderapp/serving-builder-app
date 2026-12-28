@@ -7,6 +7,7 @@ import { EnlaceClienteAdmin } from '@/components/diagnostico/EnlaceClienteAdmin'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { esEquipoServing } from '@/lib/guardiaEquipo'
 import { ResultadoDiagnosticoVista } from '@/components/diagnostico/ResultadoDiagnosticoVista'
+import { BUCKET_DOCUMENTOS, ETIQUETAS, VERSION_CITA, carpetaDocumentos } from '@/lib/diagnosticoCita'
 import type { DiagnosticoResultadoV2 } from '@/app/api/diagnostico-v2/route'
 
 export const dynamic = 'force-dynamic'
@@ -28,7 +29,19 @@ export default async function AdminDiagnosticoDetallePage({
   const cabeceras = await headers()
   const host = cabeceras.get('x-forwarded-host') || cabeceras.get('host') || ''
   const origen = SITIO_PUBLICO
-  const enlace = data.codigo_acceso ? `${origen}/diagnostico/resultado/${data.codigo_acceso}` : ''
+  // Diagnóstico con cita: no tiene página de resultado; tiene respuestas nuevas y documentos.
+  const esCita = f.version === VERSION_CITA
+  const documentos: { nombre: string; url: string }[] = []
+  if (esCita && data.codigo_acceso) {
+    const almacen = supabaseAdmin.storage.from(BUCKET_DOCUMENTOS)
+    const carpeta = carpetaDocumentos(data.codigo_acceso)
+    const { data: archivos } = await almacen.list(carpeta)
+    for (const a of archivos || []) {
+      const { data: firmada } = await almacen.createSignedUrl(`${carpeta}/${a.name}`, 60 * 60)
+      if (firmada?.signedUrl) documentos.push({ nombre: a.name.replace(/^\d+-/, ''), url: firmada.signedUrl })
+    }
+  }
+  const enlace = data.codigo_acceso && !esCita ? `${origen}/diagnostico/resultado/${data.codigo_acceso}` : ''
 
   const campos: [string, string | undefined][] = [
     ['Representante', data.nombre],
@@ -47,6 +60,8 @@ export default async function AdminDiagnosticoDetallePage({
     ['Resultados esperados', f.resultadosEsperados],
     ['Sostenibilidad', f.modeloSostenibilidad],
     ['Escalabilidad', f.estrategiaEscalabilidad],
+    ...(esCita ? ETIQUETAS.map(([campo, nombre]): [string, string | undefined] => [nombre, f[campo]]) : []),
+    ['Llegó por', f.aliado],
   ]
 
   return (
@@ -57,7 +72,7 @@ export default async function AdminDiagnosticoDetallePage({
 
       {enlace ? (
         <EnlaceClienteAdmin enlace={enlace} correo={String(data.email || '')} />
-      ) : (
+      ) : esCita ? null : (
         <p className="rounded-2xl border border-amber-300 bg-amber-50 text-amber-900 text-xs p-4">
           Este diagnóstico no tiene enlace del cliente (es anterior a la función de enlace personal).
         </p>
@@ -75,7 +90,18 @@ export default async function AdminDiagnosticoDetallePage({
               </div>
             ))}
         </dl>
-        {data.codigo_acceso && (
+        {esCita && (
+          <div className="pt-2 text-sm">
+            <p className="text-[11px] font-black uppercase text-[#0E2B3B]/60">Documentos que subió</p>
+            {documentos.length === 0 ? <p>Ninguno todavía.</p> : null}
+            {documentos.map((d) => (
+              <a key={d.url} href={d.url} target="_blank" rel="noopener noreferrer" className="block font-bold text-color-primary hover:underline">
+                {d.nombre}
+              </a>
+            ))}
+          </div>
+        )}
+        {data.codigo_acceso && !esCita && (
           <p className="text-xs text-[#0E2B3B]/70 pt-2 break-all">
             Enlace del cliente (para enviárselo, abre con su correo): {enlace || `/diagnostico/resultado/${data.codigo_acceso}`}
           </p>
@@ -88,7 +114,7 @@ export default async function AdminDiagnosticoDetallePage({
           nombreProyecto={data.tipo_proyecto || ''}
           mostrarCierre={false}
         />
-      ) : (
+      ) : esCita ? null : (
         <p className="text-sm text-color-base-content/70">
           Este diagnóstico es anterior: solo se guardaron los datos de contacto y el puntaje.
         </p>

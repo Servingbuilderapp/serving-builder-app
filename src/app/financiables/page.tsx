@@ -1,19 +1,10 @@
-import React from 'react'
-import { createClient } from '@/lib/supabase/server'
-import { LandingClient } from '@/components/landing/LandingClient'
-
-export const dynamic = 'force-dynamic'
+import { redirect } from 'next/navigation'
 
 /**
- * Página del Camino B (Proyectos Financiables).
- * Aquí vive todo el contenido de convocatorias, diagnóstico gratuito, planes y preguntas.
- * La portada ("/") solo muestra los dos caminos.
+ * Página del website anterior (servicios, planes, video y fichas). Desde el 28 dic 2026 el website
+ * muestra solo la oferta, el mapa general y las preguntas, así que esta dirección lleva a la portada.
+ * Para volver a mostrarla: devolver <LandingClient user={user} modo="financiables" />.
  */
-export default async function FinanciablesPage() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  return <LandingClient user={user} modo="financiables" />
+export default function FinanciablesPage() {
+  redirect('/')
 }

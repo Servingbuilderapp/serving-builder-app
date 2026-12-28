@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { CheckCircle2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
-import { CURSOS_ACADEMIA, precioUSDTexto } from '@/lib/academia/cursos'
+import { CURSOS_ACADEMIA } from '@/lib/academia/cursos'
 
 export const dynamic = 'force-dynamic'
 
@@ -54,10 +54,7 @@ export default async function AcademiaPage() {
                 </div>
 
                 {!yaEsTuyo && (
-                  <div className="text-2xl font-black text-color-primary">
-                    {precioUSDTexto(curso)}
-                    <span className="text-xs font-bold text-color-base-content/50 ml-1">pago único</span>
-                  </div>
+                  <p className="text-sm font-bold text-color-primary">Pago único · acceso de por vida</p>
                 )}
 
                 <ul className="space-y-2 flex-1">

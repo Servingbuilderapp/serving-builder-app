@@ -88,14 +88,7 @@ function MembresiaContent() {
                   <h2 className="text-xl font-black text-color-base-content">{n.nombre}</h2>
                   <p className="text-color-base-content/60 text-sm">{n.resumen}</p>
                 </div>
-                <div>
-                  <div className="text-2xl font-black text-color-primary">
-                    {formatoCOP(precioColombia(n.precioMensualUsd, tasa).total)}<span className="text-xs font-bold text-color-base-content/50 ml-1">/mes · IVA incluido</span>
-                  </div>
-                  <p className="text-xs font-bold text-color-base-content/60 mt-0.5">
-                    o {formatoCOP(precioColombia(precioAnualUsd(n), tasa).total)}/año · Desde el exterior: {formatoUSD(n.precioMensualUsd)}/mes
-                  </p>
-                </div>
+                <p className="text-sm font-bold text-color-primary">Suscripción mensual o anual</p>
                 <ul className="space-y-2 flex-1">
                   {n.incluye.map((linea) => (
                     <li key={linea} className="flex items-start gap-2 text-sm text-color-base-content/80">

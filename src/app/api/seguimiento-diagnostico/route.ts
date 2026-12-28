@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { motorAutorizado } from '@/lib/candadoMotores'
 import { buildEmailTemplate, sendEmail } from '@/lib/email'
 import { etapaPorNivel } from '@/lib/relojProyecto'
+import { VERSION_CITA } from '@/lib/diagnosticoCita'
 
 /**
  * SEGUIMIENTO A QUIEN HIZO EL DIAGNÓSTICO Y NO CONTRATÓ.
@@ -44,6 +45,7 @@ type Diagnostico = {
   created_at: string
   codigo_acceso: string | null
   resultado_completo: { nivelMadurez?: number } | null
+  datos_formulario: { version?: string } | null
 }
 
 export async function GET(req: NextRequest) {
@@ -60,7 +62,7 @@ export async function GET(req: NextRequest) {
     const desde = new Date(new Date().getTime() - 30 * DIA_MS).toISOString()
     const { data: filas, error } = await supabase
       .from('diagnosticos')
-      .select('id, nombre, email, created_at, codigo_acceso, resultado_completo')
+      .select('id, nombre, email, created_at, codigo_acceso, resultado_completo, datos_formulario')
       .gte('created_at', desde)
       .not('email', 'is', null)
       .order('created_at', { ascending: true })
@@ -76,6 +78,11 @@ export async function GET(req: NextRequest) {
     const porCorreo = new Map<string, Diagnostico>()
     for (const d of (filas || []) as Diagnostico[]) {
       const c = normalizar(d.email)
+      // El diagnóstico con cita no tiene página de resultado ni etapa: estos correos no le aplican.
+      if (d.datos_formulario?.version === VERSION_CITA) {
+        porCorreo.delete(c)
+        continue
+      }
       if (!c.includes('@') || clientes.has(c) || equipo.has(c)) continue
       porCorreo.set(c, d)
     }

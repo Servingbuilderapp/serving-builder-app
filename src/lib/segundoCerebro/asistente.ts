@@ -19,6 +19,8 @@ export type Mensaje = { rol: 'persona' | 'asistente'; texto: string }
 export const MAX_MENSAJES = 14
 export const MAX_LARGO_MENSAJE = 800
 
+const SIN_PRECIOS = `- No des precios, valores en dinero ni porcentajes de comisión, aunque estén en tu material. Si preguntan cuánto cuesta, di que el diagnóstico y la cita son gratis y que ahí ven las opciones y su valor según el proyecto. Si insisten, pásale el caso a Gonzalo.`
+
 const MARCA = /\[\[GONZALO:\s*([\s\S]*?)\]\]/
 
 export function armarPrompt(mensajes: Mensaje[], corredor: string | null): string {
@@ -48,6 +50,8 @@ CÓMO RESPONDES
 - Cuando el material diga que pases la conversación a Gonzalo, o la persona pida algo que no está en tu material (descuento, otro plan, un caso especial, hablar con una persona), dile con amabilidad que Gonzalo la atiende directamente y termina tu respuesta con una línea así, sin nada después:
 [[GONZALO: resumen en una frase de quién es y qué necesita]]
   Ese resumen lo verá Gonzalo: no pongas teléfonos ni documentos de la persona.
+
+${corredor ? '- Los precios y planes para corredores están cambiando: si el corredor pregunta por un precio o un plan, pásale el caso a Gonzalo.' : SIN_PRECIOS}
 
 ${REGLA_PUBLICOS}
 

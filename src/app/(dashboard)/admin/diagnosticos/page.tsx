@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { esEquipoServing } from '@/lib/guardiaEquipo'
+import { VERSION_CITA, puedeAgendar } from '@/lib/diagnosticoCita'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,6 +18,7 @@ interface FilaDiagnostico {
   score_preparacion_convocatorias?: number | null
   plan_recomendado?: string | null
   resultado_completo?: unknown
+  datos_formulario?: Record<string, string> | null
 }
 
 /** Diagnósticos gratuitos: quién lo hizo y qué le salió. Solo el equipo de Serving. */
@@ -50,7 +52,7 @@ export default async function AdminDiagnosticosPage() {
               <th className="px-4 py-3">Quién</th>
               <th className="px-4 py-3">Correo / WhatsApp</th>
               <th className="px-4 py-3">Proyecto</th>
-              <th className="px-4 py-3">Puntaje</th>
+              <th className="px-4 py-3">Puntaje o camino</th>
               <th className="px-4 py-3">Resultado</th>
             </tr>
           </thead>
@@ -77,11 +79,20 @@ export default async function AdminDiagnosticosPage() {
                 </td>
                 <td className="px-4 py-3">{f.tipo_proyecto || '—'}</td>
                 <td className="px-4 py-3 font-black text-color-primary">
-                  {f.score_preparacion_convocatorias ?? '—'}
-                  {f.score_preparacion_convocatorias != null ? '%' : ''}
+                  {f.datos_formulario?.version === VERSION_CITA ? (
+                    <span className="text-xs">
+                      {puedeAgendar(f.datos_formulario.inversion) ? 'Para cita' : 'Membresía'}
+                      <span className="block font-medium text-[#0E2B3B]/70">Urgencia: {f.datos_formulario.urgencia}</span>
+                    </span>
+                  ) : (
+                    <>
+                      {f.score_preparacion_convocatorias ?? '—'}
+                      {f.score_preparacion_convocatorias != null ? '%' : ''}
+                    </>
+                  )}
                 </td>
                 <td className="px-4 py-3">
-                  {f.resultado_completo ? (
+                  {f.resultado_completo || f.datos_formulario?.version === VERSION_CITA ? (
                     <Link href={`/admin/diagnosticos/${f.id}`} className="text-xs font-black uppercase text-color-primary hover:underline">
                       Ver completo
                     </Link>

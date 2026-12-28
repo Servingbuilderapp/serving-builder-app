@@ -2,8 +2,8 @@ import React from 'react'
 import { DiagnosticoPageClient } from '@/components/landing/DiagnosticoPageClient'
 
 export const metadata = {
-  title: 'Diagnóstico Gratuito de Viabilidad & Fondos | Arquitectura Digital',
-  description: 'Evalúa la madurez de tu proyecto para postulaciones a Fondo Emprender, APC Colombia, BID Lab, DRK Foundation y convocatorias de financiamiento.'
+  title: 'Tu diagnóstico | Arquitectura Digital',
+  description: 'Cuéntanos de tu proyecto y programa tu cita: lo estructuramos en vivo y vemos las convocatorias abiertas que pueden servirte.',
 }
 
 export default function DiagnosticoPage() {

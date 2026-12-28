@@ -21,7 +21,7 @@ function enlaceWhatsApp(resumen?: string | null) {
   return `https://wa.me/${TELEFONO_WHATSAPP}?text=${encodeURIComponent(texto)}`
 }
 
-const SUGERENCIAS_CLIENTE = ['¿Cómo funciona?', '¿Cuánto cuesta?', '¿Y si no gano?', 'Lo quiero pensar']
+const SUGERENCIAS_CLIENTE = ['¿Cómo funciona?', '¿Qué pasa en la cita?', '¿Y si no gano?', 'Lo quiero pensar']
 const SUGERENCIAS_CORREDOR = ['¿Cómo refiero un cliente?', 'Mensaje para enviarle a un cliente', 'El cliente dice que lo va a pensar']
 
 export function AsistenteChat({ clave, nombreCorredor }: { clave?: string; nombreCorredor?: string | null }) {
