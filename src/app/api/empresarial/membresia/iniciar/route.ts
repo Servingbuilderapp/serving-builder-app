@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
-import { randomUUID } from 'crypto'
 import { createClient } from '@/lib/supabase/server'
 import { armarBotonBold } from '@/lib/bold'
+import { ordenBold } from '@/lib/ordenBold'
 import { PLANES, clienteAdmin, type ClavePlan } from '@/lib/empresarial/membresia'
 
 /**
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
     const { data: fila } = await admin.from('sfpe_membresias').select('id').eq('id', membresiaId).eq('user_id', user.id).maybeSingle()
     if (!fila) return NextResponse.json({ error: 'No encontramos tu plan' }, { status: 404 })
 
-    const referencia = randomUUID()
+    const referencia = ordenBold(clavePlan === 'completo' ? 'planCompleto' : 'planSencillo', String(fila.id))
     await admin.from('sfpe_membresias').update({ plan_pendiente: clavePlan, bold_order_id: referencia }).eq('id', fila.id)
 
     const origin = new URL(req.url).origin

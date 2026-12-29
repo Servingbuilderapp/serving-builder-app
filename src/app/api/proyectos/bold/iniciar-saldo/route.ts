@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
-import { randomUUID } from 'crypto'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { armarBotonBold } from '@/lib/bold'
+import { ordenBold } from '@/lib/ordenBold'
 
 /**
  * Arma los datos firmados que necesita el botón de Bold para cobrar la
@@ -45,7 +45,7 @@ export async function POST(req: Request) {
 
     const origin = new URL(req.url).origin
     const boton = armarBotonBold({
-      orderId: randomUUID(),
+      orderId: ordenBold('segundaMitad', String(proyecto.id)),
       amount: Math.round(Number(proyecto.saldo_cop)),
       currency: 'COP',
       description: `Segunda mitad — ${(proyecto.nombre_iniciativa || 'Estructuración').slice(0, 90)}`,

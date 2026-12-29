@@ -8,6 +8,7 @@ import { BannerProyectoVisto } from '@/components/panel/BannerProyectoVisto'
 import { SieteCosasClave } from '@/components/panel/SieteCosasClave'
 import { TarjetaGanado } from '@/components/panel/TarjetaGanado'
 import { GuiaDelPanel } from '@/components/panel/GuiaDelPanel'
+import { TarjetaSegundaMitad } from '@/components/panel/TarjetaSegundaMitad'
 import { TarjetaVistaPrevia } from '@/components/panel/TarjetaVistaPrevia'
 import { PLAN_VISTA_PREVIA } from '@/lib/vistaPrevia'
 import { ResumenProyecto, type DatosResumen, type EstadoSemaforo, type EstadoEtapa } from '@/components/panel/ResumenProyecto'
@@ -468,6 +469,7 @@ export default async function PaginaResumen({
           pagoEnCamino={pagoEnCamino}
         />
       )}
+      <TarjetaSegundaMitad proyecto={proyecto} pagoEnCamino={pago === 'en_proceso'} soloLectura={verComoEquipo} />
       <TarjetaGanado vista={vista} />
       <SieteCosasClave vista={vista} />
       <ResumenProyecto datos={datos} />

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
-import { randomUUID } from 'crypto'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { armarBotonBold } from '@/lib/bold'
+import { ordenBold } from '@/lib/ordenBold'
 import { leerAcompanamientoPropio } from '@/lib/duenoPostGane'
 import { cobroDeUnMes, pagoPendiente } from '@/lib/ofertaPostGane'
 import { ACOMPANAMIENTO_POSTGANE } from '@/lib/acompanamientoPostGane'
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     const cobro = await cobroDeUnMes(a)
     const origin = new URL(req.url).origin
     const boton = armarBotonBold({
-      orderId: randomUUID(),
+      orderId: ordenBold('postGane', String(pago.id)),
       amount: cobro.monto,
       currency: cobro.moneda,
       description: `Acompañamiento después de ganar · mes ${pago.mes} de ${ACOMPANAMIENTO_POSTGANE.mesesDuracion}`,

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
-import { randomUUID } from 'crypto'
 import { armarBotonBold } from '@/lib/bold'
+import { ordenBold } from '@/lib/ordenBold'
 import { clienteAdmin } from '@/lib/empresarial/membresia'
 import { TRAMOS, type Tramo } from '@/lib/empresarial/proyectoHecho'
 import { entradaDeLaPersona } from '@/lib/empresarial/proyectoHechoServidor'
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Primero hay que armar tu adelanto.' }, { status: 409 })
     }
 
-    const referencia = randomUUID()
+    const referencia = ordenBold('proyectoHecho', String(entrada.id))
     await clienteAdmin().from('sfpe_entrada').update({ bold_order_id: referencia }).eq('id', entrada.id)
 
     const origin = new URL(req.url).origin

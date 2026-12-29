@@ -12,6 +12,7 @@
  *
  * Tablas: acompanamientos_postgane y pagos_postgane (supabase_migration_acompanamiento_postgane.sql).
  */
+import { idDeOrden } from '@/lib/ordenBold'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { buildEmailTemplate, sendEmail } from '@/lib/email'
 import { SITIO_PUBLICO } from '@/lib/sitio'
@@ -231,7 +232,12 @@ export async function registrarPagoPostGane(
   paymentId: string | null,
   ahora = new Date(),
 ): Promise<boolean> {
-  const { data: pago } = await db.from('pagos_postgane').select('*').eq('bold_order_id', referencia).maybeSingle()
+  const idEnLaOrden = idDeOrden(referencia, 'postGane')
+  const { data: pago } = await db
+    .from('pagos_postgane')
+    .select('*')
+    .eq(idEnLaOrden ? 'id' : 'bold_order_id', idEnLaOrden ?? referencia)
+    .maybeSingle()
   if (!pago) return false
   if (pago.estado === 'pagado') return true
 

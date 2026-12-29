@@ -7,7 +7,7 @@ import { cabecerasInternas } from '@/lib/candadoMotores'
 import { lanzarBusquedaConvocatorias } from '@/lib/lanzarBusquedaConvocatorias'
 import { vencimientoTrasPago } from '@/lib/empresarial/membresia'
 import { registrarPagoPostGane } from '@/lib/ofertaPostGane'
-import { proyectoDeOrden } from '@/lib/ordenVistaPrevia'
+import { idDeOrden } from '@/lib/ordenBold'
 import { yaEstructuradoEnVistaPrevia } from '@/lib/vistaPrevia'
 
 export const dynamic = 'force-dynamic'
@@ -111,7 +111,7 @@ export async function POST(req: Request) {
   // orden propio. El proyecto sigue 'pendiente_pago' (el plan no está pagado), pero la
   // estructuración y la búsqueda de convocatorias arrancan. El cliente no postula.
   // La orden lleva adentro el id del proyecto; las anteriores se buscan por el número guardado.
-  const idEnLaOrden = proyectoDeOrden(referencia)
+  const idEnLaOrden = idDeOrden(referencia, 'vistaPrevia')
   const { data: proyectoVistaPrevia } = await supabaseAdmin
     .from('proyectos_clientes_serving')
     .select('id, vista_previa_estado')
@@ -140,10 +140,11 @@ export async function POST(req: Request) {
   // 1b) Estructuración — SEGUNDA MITAD. Se reconoce por su número de orden propio
   // (saldo_bold_order_id), distinto al del anticipo. Pagarla es lo que deja arrancar
   // la búsqueda de convocatorias. Va antes que el anticipo para que nunca se confunda con él.
+  const idSaldo = idDeOrden(referencia, 'segundaMitad')
   const { data: proyectoSaldo } = await supabaseAdmin
     .from('proyectos_clientes_serving')
     .select('id, saldo_pagado_en, listo_para_encaje')
-    .eq('saldo_bold_order_id', referencia)
+    .eq(idSaldo ? 'id' : 'saldo_bold_order_id', idSaldo ?? referencia)
     .maybeSingle()
 
   if (proyectoSaldo) {
@@ -252,18 +253,22 @@ export async function POST(req: Request) {
   }
 
   // 5) Plan mensual del Camino A (Sencillo / Completo): cada pago aprobado suma 30 días de acceso.
+  // La orden nueva dice cuál plan se pagó, aunque después la persona haya mirado el otro.
+  const idCompleto = idDeOrden(referencia, 'planCompleto')
+  const idPlanA = idCompleto ?? idDeOrden(referencia, 'planSencillo')
   const { data: planCaminoA } = await supabaseAdmin
     .from('sfpe_membresias')
     .select('id, plan_pendiente, acceso_hasta')
-    .eq('bold_order_id', referencia)
+    .eq(idPlanA ? 'id' : 'bold_order_id', idPlanA ?? referencia)
     .maybeSingle()
 
   if (planCaminoA) {
-    if (planCaminoA.plan_pendiente) {
+    const planPagado = idPlanA ? (idCompleto ? 'completo' : 'sencillo') : planCaminoA.plan_pendiente
+    if (planPagado) {
       await supabaseAdmin
         .from('sfpe_membresias')
         .update({
-          plan: planCaminoA.plan_pendiente,
+          plan: planPagado,
           plan_pendiente: null,
           acceso_hasta: vencimientoTrasPago(planCaminoA.acceso_hasta as string).toISOString(),
           bold_payment_id: paymentId || null,
@@ -275,10 +280,11 @@ export async function POST(req: Request) {
 
   // 6) Pago único de la formulación del proyecto (Camino A, "Que la IA formule mi proyecto").
   // Solo se marca como pagado; el documento lo arma /api/empresarial/proyecto-hecho/formular cuando la persona vuelve.
+  const idHecho = idDeOrden(referencia, 'proyectoHecho')
   const formulacion = await supabaseAdmin
     .from('sfpe_entrada')
     .select('id, estado_pago')
-    .eq('bold_order_id', referencia)
+    .eq(idHecho ? 'id' : 'bold_order_id', idHecho ?? referencia)
     .maybeSingle()
 
   if (formulacion.data) {
