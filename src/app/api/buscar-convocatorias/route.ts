@@ -3,6 +3,7 @@ import { urlGemini, fetchGemini } from "@/lib/geminiEndpoint";
 import { createClient } from "@supabase/supabase-js";
 import { claveDeConvocatoria, guardarEnBiblioteca, leerBibliotecaParaPrompt } from "@/lib/bibliotecaConvocatorias";
 import { motorAutorizado } from "@/lib/candadoMotores";
+import { firmoOfertaCita } from "@/lib/ofertaServing";
 
 // El motor puede tardar minutos: sin esto Vercel lo corta antes de terminar.
 export const maxDuration = 300;
@@ -170,10 +171,10 @@ async function ejecutarBusquedaConvocatorias(id_proyecto: string) {
   // proyecto, a la de prueba por navegador y a la semanal masiva). Si falta el SQL, no frena.
   const { data: pago, error: errorPago } = await supabase
     .from("proyectos_clientes_serving")
-    .select("pago_en_dos_partes, saldo_pagado_en")
+    .select("pago_en_dos_partes, saldo_pagado_en, firma_digital")
     .eq("id", id_proyecto)
     .maybeSingle();
-  if (!errorPago && pago?.pago_en_dos_partes === true && !pago?.saldo_pagado_en) {
+  if (!errorPago && pago?.pago_en_dos_partes === true && !pago?.saldo_pagado_en && !firmoOfertaCita(pago?.firma_digital)) {
     return { status: 402, body: { error: "Falta el pago de la segunda mitad para buscar convocatorias", saldo_pendiente: true }, idsSeleccionadas: [] as string[] };
   }
 

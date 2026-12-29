@@ -97,11 +97,13 @@ export function InformeSemanalVista({ informe, proyectoParam }: { informe: Infor
             <Hourglass className="h-4 w-4 text-[#C9A46B]" /> Postulaciones y plan
           </h3>
           <div className="mt-3 grid grid-cols-3 gap-2">
-            <Dato valor={`${p.estaSemana} de ${p.cupoSemanal}`} texto="postulaciones esta semana" />
-            <Dato valor={p.total} texto="postulaciones en total" />
-            <Dato valor={plan.diasRestantes} texto={plan.diasRestantes === 1 ? 'día de plan' : 'días de plan'} />
+            <Dato valor={p.cupoSemanal === null ? p.estaSemana : `${p.estaSemana} de ${p.cupoSemanal}`} texto="postulaciones esta semana" />
+            <Dato valor={p.limiteTotal === null ? p.total : `${p.total} de ${p.limiteTotal}`} texto="postulaciones en total" />
+            {!plan.sinDuracion && (
+              <Dato valor={plan.diasRestantes} texto={plan.diasRestantes === 1 ? 'día de plan' : 'días de plan'} />
+            )}
           </div>
-          <p className="mt-2 text-[12px] text-[#F3E7DC]/55">Tu plan termina el {fechaCorta(plan.fin, true)}.</p>
+          <p className="mt-2 text-[12px] text-[#F3E7DC]/55">{plan.sinDuracion ? 'Tu plan termina cuando se completan tus postulaciones.' : `Tu plan termina el ${fechaCorta(plan.fin, true)}.`}</p>
         </section>
       </div>
 

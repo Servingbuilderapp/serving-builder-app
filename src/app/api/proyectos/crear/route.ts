@@ -6,6 +6,7 @@ import { PLAN_RECONSTRUIR, MONTO_RECONSTRUIR_COP, COMISION_RECONSTRUIR_PCT } fro
 import { PLAN_IMPULSO, COMISION_IMPULSO_PCT, comisionConAliado } from '@/lib/planImpulso'
 import { COBRO_EXTERIOR } from '@/lib/mediosDePago'
 import { buscarAliado } from '@/lib/aliados'
+import { OFERTA_CITA, planServing } from '@/lib/ofertaServing'
 import { PLAN_VISTA_PREVIA, PRECIO_VISTA_PREVIA_USD, abonoVigente } from '@/lib/vistaPrevia'
 
 function generarPasswordTemporal() {
@@ -49,6 +50,11 @@ export async function POST(req: Request) {
     const esImpulso = planPago === PLAN_IMPULSO
     const esVistaPrevia = planPago === PLAN_VISTA_PREVIA
     const esAvalado = esEmprendedor || esReconstruir
+    // Planes de la oferta de la cita: el valor lo pone el servidor, no lo que mande el navegador.
+    const planOferta = planServing(planPago)
+    if (planOferta && pais !== 'colombia' && !COBRO_EXTERIOR.precioUsdFijo[planPago]) {
+      return NextResponse.json({ error: 'Escríbenos por WhatsApp para darte el valor de este plan en dólares.' }, { status: 400 })
+    }
     // Impulso y Reconstruir tienen comisión de éxito propia y fija, aunque haya
     // código de aliado. Los demás planes usan la del aliado o la escala general.
     const comisionFija = esImpulso ? COMISION_IMPULSO_PCT : esReconstruir ? COMISION_RECONSTRUIR_PCT : null
@@ -78,6 +84,7 @@ export async function POST(req: Request) {
       ...(aliado ? { codigo_aliado: aliado.codigo, porcentaje_exito_pactado: comisionPlan ?? aliado.porcentaje } : {}),
       ...(comisionPlan !== null ? { porcentaje_exito_pactado: comisionPlan } : {}),
       autoriza_datos_personales: true,
+      ...(planOferta ? { oferta: OFERTA_CITA } : {}),
       ...(esEmprendedor ? { declaracion_bajos_recursos: true } : {}),
       ...(esReconstruir ? { declaracion_crisis: true } : {}),
     }
@@ -145,7 +152,7 @@ export async function POST(req: Request) {
             telefono_whatsapp: whatsapp,
             ...(nombreIniciativa ? { nombre_iniciativa: nombreIniciativa } : {}),
             plan_pago: planPago,
-            monto_solicitado_cop: esEmprendedor ? MONTO_EMPRENDEDOR_COP : esReconstruir ? MONTO_RECONSTRUIR_COP : montoCop || null,
+            monto_solicitado_cop: esEmprendedor ? MONTO_EMPRENDEDOR_COP : esReconstruir ? MONTO_RECONSTRUIR_COP : planOferta?.montoCop ?? (montoCop || null),
             monto_solicitado_usd: COBRO_EXTERIOR.precioUsdFijo[planPago] ?? montoUsd ?? null,
             estado_actual: esAvalado ? ESTADO_PENDIENTE_AVAL : 'pendiente_pago',
             contrato_firmado: true,
@@ -184,7 +191,7 @@ export async function POST(req: Request) {
             ? MONTO_RECONSTRUIR_COP
             : esVistaPrevia
               ? null
-              : montoCop || null,
+              : planOferta?.montoCop ?? (montoCop || null),
         // Para las dos modalidades normales el precio en USD lo fija el servidor.
         // Ver el proyecto antes de pagar: US$97, precio único para todos.
         monto_solicitado_usd: esVistaPrevia

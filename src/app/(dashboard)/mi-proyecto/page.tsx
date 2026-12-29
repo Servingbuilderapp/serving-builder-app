@@ -14,6 +14,7 @@ import { Inbox } from 'lucide-react'
 import { redirect } from 'next/navigation'
 import { MODALIDADES_ESTRUCTURACION } from '@/lib/estructuracionMapping'
 import { PLAN_IMPULSO, NOMBRE_PLAN_IMPULSO } from '@/lib/planImpulso'
+import { planServing } from '@/lib/ofertaServing'
 import { PLAN_RECONSTRUIR, NOMBRE_PLAN_RECONSTRUIR } from '@/lib/planReconstruir'
 
 export const dynamic = 'force-dynamic'
@@ -134,6 +135,7 @@ async function contenidoMiProyecto(vista: ProyectoVisto) {
 
   const modalidad =
     MODALIDADES_ESTRUCTURACION.find((m) => m.id === String(proyecto.plan_pago || ''))?.nombre ||
+    planServing(proyecto.plan_pago)?.nombre ||
     (proyecto.plan_pago === PLAN_IMPULSO ? NOMBRE_PLAN_IMPULSO : null) ||
     (proyecto.plan_pago === PLAN_RECONSTRUIR ? NOMBRE_PLAN_RECONSTRUIR : null) ||
     null

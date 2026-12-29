@@ -12,8 +12,8 @@ import { cn } from '@/lib/utils'
 import { useTranslation } from '@/hooks/useTranslation'
 import { BotonPagoBold } from '@/components/pagos/BotonPagoBold'
 import { AcompanamientoPostGane } from '@/components/estructuracion/AcompanamientoPostGane'
-import { ExplicacionIaYEquipo } from '@/components/landing/ExplicacionIaYEquipo'
-import { CobroEnDosCuadros } from '@/components/landing/CobroEnDosCuadros'
+import { ElegirPlan, ValorPlan } from '@/components/landing/PlanesOferta'
+import { compromisoOferta, contratoDeOferta, PLANES_SERVING, planServing, resumenOferta } from '@/lib/ofertaServing'
 import { ResumenContrato } from '@/components/landing/ResumenContrato'
 import { SubirDocumentoAlFirmar } from '@/components/estructuracion/SubirDocumentoAlFirmar'
 
@@ -60,38 +60,14 @@ const TASA_COP_POR_USD = 3493 // Actualizar periódicamente según la TRM del d�
 
 /**
  * Modalidades de estructuración.
- * El identificador (esencial / completo) NO se cambia: es el que queda guardado
- * en la base de datos de los proyectos. Lo que cambia es el nombre visible.
+ * Los planes de la oferta de la cita viven en src/lib/ofertaServing.ts. Los demás
+ * (Impulso, Emprendedor, Reconstruir) solo se abren por link directo.
  */
 const PLANES: Record<
   string,
   { nombre: string; montoCop: number; resumen: string; incluye: string[] }
 > = {
-  esencial: {
-    nombre: 'Estructuración Estratégica',
-    montoCop: 12000000,
-    resumen: 'Formulación completa de tu proyecto y dos meses buscando convocatorias.',
-    incluye: [
-      'Diagnóstico incluido',
-      'Formulación completa del proyecto',
-      '2 meses de búsqueda de convocatorias',
-      'Encaje con los términos de referencia',
-      'Ayuda para postular a la primera convocatoria',
-      '1 mes de cortesía (de 2 a 3 meses) si no se consiguen convocatorias acordes',
-    ],
-  },
-  completo: {
-    nombre: 'Estructuración Élite',
-    montoCop: 17000000,
-    resumen: 'El acompañamiento más completo: tres meses de búsqueda y encaje prioritario.',
-    incluye: [
-      'Todo lo de la Estructuración Estratégica',
-      '3 meses de búsqueda de convocatorias',
-      'Encaje prioritario con los términos de referencia',
-      '1 mes de cortesía (de 3 a 4 meses) si no se consiguen convocatorias acordes',
-      'Atención prioritaria',
-    ],
-  },
+  ...PLANES_SERVING,
   [PLAN_IMPULSO]: {
     nombre: NOMBRE_PLAN_IMPULSO,
     montoCop: MONTO_IMPULSO_COP,
@@ -127,7 +103,7 @@ const PLANES: Record<
  * (2.941.176); el total exacto de $3.500.000 está fijado en TOTAL_FIJO_CON_IVA
  * (src/lib/mediosDePago.ts).
  */
-export const ESCALONES_FONDO_EMPRENDER = [
+const ESCALONES_FONDO_EMPRENDER = [
   { hasta: 73000000, valor: 2941176, etiqueta: 'Hasta $73.000.000', precio: '$3.500.000 (IVA incluido)' },
   { hasta: 150000000, valor: 7000000, etiqueta: 'De $73.000.001 a $150.000.000', precio: '$7.000.000 + IVA' },
   { hasta: Infinity, valor: 10000000, etiqueta: 'Más de $150.000.000', precio: '$10.000.000 + IVA' },
@@ -148,9 +124,11 @@ function ContratarContent() {
   // Si no llega ningún plan en la dirección, se le muestran las opciones en vez
   // de imponerle uno por defecto.
   const [planSlug, setPlanSlug] = useState<string>(searchParams.get('plan') || '')
-  const montoFondoEmprender = Number(searchParams.get('monto')) || 30000000
+  const [montoFondoEmprender, setMontoFondoEmprender] = useState(Number(searchParams.get('monto')) || 30000000)
   const esFondoEmprender = planSlug === 'fondo_emprender'
-  const debeElegirPlan = !planSlug
+  // Un plan que no existe en la dirección también lleva a la lista, nunca a un plan por defecto.
+  const planOferta = planServing(planSlug)
+  const debeElegirPlan = !planOferta && !Object.hasOwn(PLANES, planSlug) && planSlug !== 'fondo_emprender' && planSlug !== PLAN_VISTA_PREVIA
   const esEmprendedor = planSlug === PLAN_EMPRENDEDOR
   const esImpulso = planSlug === PLAN_IMPULSO
   const esReconstruir = planSlug === PLAN_RECONSTRUIR
@@ -282,7 +260,11 @@ function ContratarContent() {
   // Comisión de éxito propia del plan elegido (Impulso, Reconstruir o Emprendedor).
   const comisionPlan = comisionFija !== null ? comisionConAliado(comisionFija, aliado?.porcentaje) : esEmprendedor ? comisionEmprendedor(aliado?.porcentaje) : null
 
-  const textoContratoFinal = aliado ? textoContratoConAliado(TEXTO_CONTRATO, aliado.porcentaje) : TEXTO_CONTRATO
+  const contratoBase = planOferta ? contratoDeOferta(planOferta) : TEXTO_CONTRATO
+  const textoContratoFinal = aliado ? textoContratoConAliado(contratoBase, aliado.porcentaje) : contratoBase
+  const puntosCompromiso = planOferta ? compromisoOferta(planOferta) : PUNTOS_COMPROMISO
+  // Los planes nuevos todavía no tienen valor fijo en dólares: el cliente de otro país lo pide por WhatsApp.
+  const faltaValorUsd = planOferta !== null && pais === 'internacional' && !COBRO_EXTERIOR.precioUsdFijo[planSlug]
   const anexoEmprendedorFinal = aliado ? anexoEmprendedorConAliado(comisionEmprendedor(aliado.porcentaje)) : ANEXO_EMPRENDEDOR
 
   const handleFirmar = async (e: React.FormEvent) => {
@@ -328,136 +310,30 @@ function ContratarContent() {
   const mensajeGlobal66 = 'Hola, firmé el contrato para el plan ' + plan.nombre + ' (proyecto ' + proyectoId + '). Quiero pagar por Global66.'
   const mensajeGlobal66Url = 'https://wa.me/573123335966?text=' + encodeURIComponent(mensajeGlobal66)
 
-  if (debeElegirPlan) {
-    return (
-      <div className="min-h-screen bg-color-base-100 py-16 px-4">
-        <div className="max-w-4xl mx-auto space-y-8">
-          <div className="text-center space-y-2">
-            <h1 className="text-2xl md:text-3xl font-black uppercase italic tracking-tighter text-color-base-content">
-              Elige tu modalidad
-            </h1>
-            <p className="text-color-base-content/60 text-sm max-w-xl mx-auto">
-              Cada una lleva tu proyecto hasta la postulación. Cambian el alcance del
-              acompañamiento y el tiempo de búsqueda de convocatorias.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-6">
-            {(['esencial', 'completo'] as const).map((slug) => {
-              const opcion = PLANES[slug]
-              const destacado = slug === 'completo'
-              return (
-                <GlassCard
-                  key={slug}
-                  className={cn(
-                    'p-7 flex flex-col gap-5',
-                    destacado && 'ring-2 ring-color-primary/50'
-                  )}
-                >
-                  <div className="space-y-1">
-                    <h2 className="text-xl font-black text-color-base-content">{opcion.nombre}</h2>
-                    <p className="text-color-base-content/60 text-sm">{opcion.resumen}</p>
-                  </div>
-                  <div>
-                    <div className="text-2xl font-black text-color-primary">
-                      {formatCOP(opcion.montoCop)}
-                      <span className="text-xs font-bold text-color-base-content/50 ml-2">+ IVA</span>
-                    </div>
-                    <p className="text-xs font-bold text-color-base-content/60 mt-0.5">
-                      {desglosarPrecio(opcion.montoCop).totalConEtiqueta}
-                    </p>
-                    <p className="text-xs font-bold text-color-base-content mt-0.5">
-                      Mitad al firmar ({desglosarPrecio(opcion.montoCop).anticipoConIvaTexto}) y mitad al recibir tu proyecto
-                    </p>
-                  </div>
-                  <ul className="space-y-2 flex-1">
-                    {opcion.incluye.map((linea) => (
-                      <li
-                        key={linea}
-                        className="flex items-start gap-2 text-sm text-color-base-content/80"
-                      >
-                        <CheckCircle2 className="h-4 w-4 text-color-accent-pink shrink-0 mt-0.5" />
-                        <span>{linea}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <GlowButton className="w-full" onClick={() => setPlanSlug(slug)}>
-                    Elegir esta modalidad
-                  </GlowButton>
-                </GlassCard>
-              )
-            })}
-          </div>
-
-          <GlassCard className="p-7 flex flex-col md:flex-row md:items-center gap-5 justify-between ring-2 ring-color-primary/30">
-            <div className="space-y-2">
-              <p className="text-xs font-black uppercase tracking-widest text-color-primary">
-                ¿Te gusta, pero lo quieres pensar o no tienes el dinero ahora?
-              </p>
-              <h3 className="text-xl font-black text-color-base-content">Quiero ver mi proyecto estructurado antes de pagar</h3>
-              <p className="text-sm font-bold text-color-base-content">
-                US${PRECIO_VISTA_PREVIA_USD}, precio único (en Colombia, su equivalente en pesos con la TRM del día + IVA). Estructuramos tu proyecto y buscamos las convocatorias que encajan con él, antes de que pagues tu plan.
-              </p>
-              <ul className="space-y-1 text-sm text-color-base-content/80">
-                <li>1. Haces el diagnóstico gratuito, envías tu documento y pagas.</li>
-                <li>2. Ves tu proyecto estructurado (árbol de problemas, cadena de valor, presupuesto y lo demás) y cuántas convocatorias tienen un encaje de 60 % o más.</li>
-                <li>3. Decides si contratas tu plan para postular. Si contratas Élite o Estratégica en los {DIAS_PARA_ABONAR} días siguientes, te descontamos los US${PRECIO_VISTA_PREVIA_USD}.</li>
-              </ul>
-              <p className="text-xs text-color-base-content/60">
-                Con este pago no se postula a ninguna convocatoria. Tu proyecto se guarda {DIAS_GUARDADO} días desde que queda listo; si no contratas, lo borramos junto con tu documento.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setPlanSlug(PLAN_VISTA_PREVIA)}
-              className="shrink-0 px-6 py-3 rounded-xl bg-color-primary text-white text-sm font-bold shadow-md hover:opacity-90 transition-opacity text-center"
-            >
-              Ver mi proyecto por US${PRECIO_VISTA_PREVIA_USD}
-            </button>
-          </GlassCard>
-
-          <GlassCard className="p-6 flex flex-col md:flex-row md:items-center gap-4 justify-between">
-            <div>
-              <h3 className="font-black text-color-base-content">Fondo Emprender</h3>
-              <p className="text-color-base-content/60 text-sm">
-                Si tu proyecto se va a postular al Fondo Emprender, el valor depende del
-                monto que solicites.
-              </p>
-              <ul className="mt-3 space-y-1 text-sm text-color-base-content/80">
-                {ESCALONES_FONDO_EMPRENDER.map((e) => (
-                  <li key={e.etiqueta}>
-                    {e.etiqueta}: <strong>{e.precio}</strong>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <button
-              type="button"
-              onClick={() => { setPlanSlug('fondo_emprender'); setPais('colombia') }}
-              className="shrink-0 px-6 py-3 rounded-xl border border-color-base-300 text-sm font-bold text-color-base-content hover:bg-color-base-200 transition-colors"
-            >
-              Ver condiciones
-            </button>
-          </GlassCard>
-
-          <CobroEnDosCuadros />
-
-          <ExplicacionIaYEquipo tono="oscuro" />
-
-          <AcompanamientoPostGane />
-        </div>
-      </div>
-    )
+  const elegirPlan = (slug: string) => {
+    setPlanSlug(slug)
+    if (slug === 'fondo_emprender') setPais('colombia')
+    window.scrollTo({ top: 0 })
   }
+
+  if (debeElegirPlan) return <ElegirPlan onElegir={elegirPlan} />
 
   return (
     <div className="min-h-screen bg-color-base-100 py-16 px-4">
       <div className="max-w-2xl mx-auto">
         <GlassCard className="p-8 md:p-10 space-y-8">
           <div className="text-center space-y-2">
-            <h1 className="text-2xl md:text-3xl font-black uppercase italic tracking-tighter text-color-base-content">
+            <h1 className="text-balance text-3xl md:text-4xl font-extrabold tracking-tight text-color-base-content">
               {plan.nombre}
             </h1>
+            {step === 1 && !searchParams.get('plan') && (
+              <button type="button" onClick={() => elegirPlan('')} className="text-base font-bold text-color-base-content underline underline-offset-4">
+                Ver los otros planes
+              </button>
+            )}
+            {planOferta ? (
+              <p className="text-base text-color-base-content">{planOferta.resumen}</p>
+            ) : (
             <p className="text-color-base-content/60 text-sm">
               {esVistaPrevia
                 ? `US$${PRECIO_VISTA_PREVIA_USD} · en Colombia, su equivalente en pesos con la TRM del día + IVA · se descuenta de Élite o Estratégica si las contratas en ${DIAS_PARA_ABONAR} días`
@@ -469,7 +345,39 @@ function ContratarContent() {
                     ? `${desglosarPrecio(plan.montoCop).baseConSufijo} · ${desglosarPrecio(plan.montoCop).totalConEtiqueta}`
                     : `${desglosarPrecio(plan.montoCop).baseConSufijo} · ${desglosarPrecio(plan.montoCop).totalConEtiqueta} · Otros países: $${montoUsd.toLocaleString('en-US')} USD`}
             </p>
+            )}
           </div>
+
+          {step === 1 && planOferta && (
+            <ValorPlan
+              slug={planSlug}
+              plan={planOferta}
+              internacional={pais === 'internacional'}
+              formaPago={formaPago}
+              onFormaPago={setFormaPago}
+              comisionAliado={aliado?.porcentaje}
+            />
+          )}
+
+          {step === 1 && esFondoEmprender && (
+            <fieldset className="space-y-2">
+              <legend className="mb-3 text-lg font-extrabold text-color-base-content">¿Cuánto vas a pedirle al Fondo Emprender?</legend>
+              {ESCALONES_FONDO_EMPRENDER.map((e) => (
+                <label key={e.etiqueta} className="flex cursor-pointer items-center gap-3 rounded-xl border border-color-base-300 p-4 text-base text-color-base-content">
+                  <input
+                    type="radio"
+                    name="monto-fondo"
+                    checked={calcularPrecioFondoEmprender(montoFondoEmprender) === e.valor}
+                    onChange={() => setMontoFondoEmprender(e.hasta === Infinity ? 150000001 : e.hasta)}
+                    className="h-5 w-5 accent-[#153F55]"
+                  />
+                  <span>
+                    {e.etiqueta}: <strong>{e.precio}</strong>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          )}
 
           {step === 1 && (
             <form onSubmit={handleFirmar} className="space-y-6">
@@ -567,7 +475,7 @@ function ContratarContent() {
                   </p>
                 )}
                 {aliado && (
-                  <p className="text-xs text-emerald-700 font-bold mt-1">
+                  <p className="text-xs text-emerald-300 font-bold mt-1">
                     {comisionPlan !== null
                       ? `Código válido: llegaste recomendado por ${aliado.nombre}. En este plan tu comisión de éxito es del ${comisionPlan} %, como dice el anexo del contrato de abajo.`
                       : `Código válido: llegaste recomendado por ${aliado.nombre}. Tu comisión de éxito queda en ${aliado.porcentaje} %, y así aparece en el contrato de abajo.`}
@@ -630,6 +538,7 @@ function ContratarContent() {
                 </div>
               ) : (
               <ResumenContrato
+                textos={planOferta ? resumenOferta(planOferta) : undefined}
                 unMes={esEmprendedor || esImpulso || esReconstruir}
                 comisionPct={
                   comisionPlan ?? (aliado ? aliado.porcentaje : undefined)
@@ -638,7 +547,7 @@ function ContratarContent() {
               )}
 
               <div className="p-5 rounded-2xl bg-color-base-content/5 border border-color-base-content/10 space-y-3">
-                <h4 className="text-xs font-black uppercase tracking-widest text-[#1f1f1f]">
+                <h4 className="text-xs font-black uppercase tracking-widest text-color-base-content">
                   {t('contratar.titulo_contrato')}
                 </h4>
                 <div
@@ -671,7 +580,7 @@ function ContratarContent() {
                     onChange={(e) => setFormData({ ...formData, aceptaTerminos: e.target.checked })}
                     className="mt-1"
                   />
-                  <span className="text-xs font-bold text-[#1f1f1f]">
+                  <span className="text-xs font-bold text-color-base-content">
                     {t('contratar.checkbox_acepto')}
                   </span>
                 </label>
@@ -683,7 +592,7 @@ function ContratarContent() {
                     onChange={(e) => setFormData({ ...formData, autorizaDatos: e.target.checked })}
                     className="mt-1"
                   />
-                  <span className="text-xs font-bold text-[#1f1f1f]">
+                  <span className="text-xs font-bold text-color-base-content">
                     Autorizo el tratamiento de mis datos personales (habeas data) para estructurar mi proyecto y buscar convocatorias.
                   </span>
                 </label>
@@ -694,7 +603,7 @@ function ContratarContent() {
                   {TITULO_COMPROMISO}
                 </h4>
                 <ol className="list-decimal pl-5 space-y-1.5 text-xs text-[#1f1f1f] leading-relaxed">
-                  {PUNTOS_COMPROMISO.map((punto) => (
+                  {puntosCompromiso.map((punto) => (
                     <li key={punto}>{punto}</li>
                   ))}
                 </ol>
@@ -713,9 +622,20 @@ function ContratarContent() {
 
               {error && <p className="text-xs text-red-500 font-bold">{error}</p>}
 
+              {faltaValorUsd && (
+                <a
+                  href={'https://wa.me/573123335966?text=' + encodeURIComponent(`Hola, quiero contratar ${plan.nombre} desde otro país. ¿Cuál es su valor en dólares?`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block rounded-xl border-2 border-[#B08D57] p-4 text-center text-base font-extrabold text-color-base-content"
+                >
+                  Pedir el valor en dólares por WhatsApp
+                </a>
+              )}
+
               <GlowButton
                 type="submit"
-                disabled={!formData.aceptaTerminos || !formData.autorizaDatos || !formData.aceptaCompromiso || !pais || loading || (esAvalado && !formData.declaracionBajosRecursos)}
+                disabled={!formData.aceptaTerminos || !formData.autorizaDatos || !formData.aceptaCompromiso || !pais || faltaValorUsd || loading || (esAvalado && !formData.declaracionBajosRecursos)}
                 className="w-full py-4 text-sm font-black uppercase tracking-widest"
               >
                 {loading ? <Loader2 className="h-5 w-5 animate-spin mx-auto" /> : t('contratar.boton_firmar')}
@@ -753,10 +673,10 @@ function ContratarContent() {
                   <p className="text-xs font-black uppercase tracking-widest text-emerald-700">
                     {t('contratar.acceso_titulo')}
                   </p>
-                  <p className="text-sm text-color-base-content">
+                  <p className="text-sm text-[#12394D]">
                     {t('contratar.acceso_correo')} <strong>{formData.correoCliente}</strong>
                   </p>
-                  <p className="text-sm text-color-base-content">
+                  <p className="text-sm text-[#12394D]">
                     {t('contratar.acceso_password')} <strong className="font-mono">{passwordTemporal}</strong>
                   </p>
                 </div>
@@ -785,10 +705,10 @@ function ContratarContent() {
                   <p className="text-xs font-black uppercase tracking-widest text-emerald-700">
                     {t('contratar.acceso_titulo')}
                   </p>
-                  <p className="text-sm text-color-base-content">
+                  <p className="text-sm text-[#12394D]">
                     {t('contratar.acceso_correo')} <strong>{formData.correoCliente}</strong>
                   </p>
-                  <p className="text-sm text-color-base-content">
+                  <p className="text-sm text-[#12394D]">
                     {t('contratar.acceso_password')} <strong className="font-mono">{passwordTemporal}</strong>
                   </p>
                 </div>
@@ -831,13 +751,13 @@ function ContratarContent() {
                   <p className="text-xs font-black uppercase tracking-widest text-emerald-700">
                     {t('contratar.acceso_titulo')}
                   </p>
-                  <p className="text-sm text-color-base-content">
+                  <p className="text-sm text-[#12394D]">
                     {t('contratar.acceso_correo')} <strong>{formData.correoCliente}</strong>
                   </p>
-                  <p className="text-sm text-color-base-content">
+                  <p className="text-sm text-[#12394D]">
                     {t('contratar.acceso_password')} <strong className="font-mono">{passwordTemporal}</strong>
                   </p>
-                  <p className="text-xs text-color-base-content/60 pt-1">
+                  <p className="text-xs text-[#12394D]/60 pt-1">
                     {t('contratar.acceso_nota_1')}{' '}
                     <a href="/login" className="text-color-primary underline">/login</a>
                     {t('contratar.acceso_nota_2')}
@@ -869,7 +789,7 @@ function ContratarContent() {
                       }
                       return (
                         <div className="mt-2 space-y-2">
-                          {!esImpulso && !esReconstruir && <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('contratar.forma_pago_titulo')}>
+                          {!planOferta && !esImpulso && !esReconstruir && <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('contratar.forma_pago_titulo')}>
                             {([
                               { valor: 'dos_cuotas', clave: 'contratar.forma_pago_dos' },
                               { valor: 'una_vez', clave: 'contratar.forma_pago_una' },
@@ -897,10 +817,10 @@ function ContratarContent() {
                           ) : (
                             <>
                               <p className="text-sm font-bold text-color-base-content">
-                                {t('contratar.anticipo_label')} {precio.anticipoConIvaTexto}
+                                {planOferta ? 'Hoy, el 50 %:' : t('contratar.anticipo_label')} {precio.anticipoConIvaTexto}
                               </p>
                               <p className="text-sm text-color-base-content/70">
-                                {t('contratar.saldo_label')} {precio.saldoConIvaTexto}
+                                {planOferta ? 'En un mes, el resto:' : t('contratar.saldo_label')} {precio.saldoConIvaTexto}
                               </p>
                             </>
                           )}
@@ -1016,8 +936,8 @@ function ContratarContent() {
               )}
 
               <div className="text-left p-5 rounded-2xl bg-color-base-content/5 border border-color-base-content/10 space-y-2">
-                <p className="text-sm font-bold text-[#1f1f1f]">¿Prefieres pagar por Global66?</p>
-                <p className="text-sm text-[#1f1f1f]/80 leading-relaxed">
+                <p className="text-sm font-bold text-color-base-content">¿Prefieres pagar por Global66?</p>
+                <p className="text-sm text-color-base-content/90 leading-relaxed">
                   Si no puedes o no quieres pagar con Bold, también puedes pagar por Global66 desde
                   cualquiera de los países habilitados. Escríbenos por WhatsApp y te enviamos los datos para hacerlo.
                 </p>
@@ -1048,6 +968,11 @@ function ContratarContent() {
             </div>
           )}
         </GlassCard>
+        {step === 1 && planOferta && (
+          <div className="mt-8">
+            <AcompanamientoPostGane />
+          </div>
+        )}
       </div>
     </div>
   )

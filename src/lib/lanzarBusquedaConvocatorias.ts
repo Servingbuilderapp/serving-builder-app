@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { cabecerasInternas } from '@/lib/candadoMotores'
+import { firmoOfertaCita } from '@/lib/ofertaServing'
 
 /**
  * Enciende el Motor 2 (búsqueda de convocatorias) para un proyecto, UNA sola vez.
@@ -23,13 +24,14 @@ export async function lanzarBusquedaConvocatorias(
 ): Promise<{ lanzado: boolean; motivo?: string }> {
   // Candado de la segunda mitad: si el cliente eligió pagar en dos partes y todavía no
   // pagó la segunda, la búsqueda NO arranca ni se reclama (así arranca sola cuando pague).
+  // Con la oferta de la cita no aplica: el 50 % ya incluye los términos de referencia.
   // Si faltara correr supabase_migration_segundo_pago.sql, esta consulta falla y no frena nada.
   const { data: pago, error: errorPago } = await supabase
     .from('proyectos_clientes_serving')
-    .select('pago_en_dos_partes, saldo_pagado_en')
+    .select('pago_en_dos_partes, saldo_pagado_en, firma_digital')
     .eq('id', proyectoId)
     .maybeSingle()
-  if (!errorPago && pago?.pago_en_dos_partes === true && !pago?.saldo_pagado_en) {
+  if (!errorPago && pago?.pago_en_dos_partes === true && !pago?.saldo_pagado_en && !firmoOfertaCita(pago?.firma_digital)) {
     return { lanzado: false, motivo: 'saldo-pendiente' }
   }
 

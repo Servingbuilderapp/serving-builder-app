@@ -27,7 +27,7 @@ const TEXTOS_UN_MES: Record<number, string> = {
  * Emprendedor, Reconstruir, o un código de aliado) se dice el porcentaje fijo
  * en vez de remitir a la escala del contrato.
  */
-export function ResumenContrato({ unMes = false, comisionPct }: { unMes?: boolean; comisionPct?: number }) {
+export function ResumenContrato({ unMes = false, comisionPct, textos }: { unMes?: boolean; comisionPct?: number; textos?: Record<number, string> }) {
   const { t } = useTranslation()
 
   return (
@@ -51,7 +51,9 @@ export function ResumenContrato({ unMes = false, comisionPct }: { unMes?: boolea
             </span>
             <p className="text-[13px] leading-relaxed text-[#F3E7DC]/85">
               <strong className="text-[#F3E7DC]">{t(`resumen.p${n}_t`)}:</strong>{' '}
-              {unMes && TEXTOS_UN_MES[n]
+              {textos?.[n]
+                ? textos[n]
+                : unMes && TEXTOS_UN_MES[n]
                 ? TEXTOS_UN_MES[n]
                 : n === 5 && comisionPct !== undefined
                   ? `Además pagas una comisión de éxito del ${comisionPct} % sobre el dinero que recibas. Solo la pagas si recibes recursos, dentro de los ${PLAZO_PAGO_EXITO_DIAS} días siguientes.`

@@ -4,6 +4,7 @@ import { motorAutorizado } from '@/lib/candadoMotores'
 import { prepararPostulacion } from '@/lib/motorPostulacion'
 import { buildEmailTemplate, sendEmail } from '@/lib/email'
 import { cupoSemanalDelPlan } from '@/lib/cupoPostulaciones'
+import { firmoOfertaCita, planServing } from '@/lib/ofertaServing'
 import { CANAL_LABORATORIO, POSTULACIONES_LABORATORIO } from '@/lib/laboratorio'
 
 // Preparar la postulación hace varias consultas al modelo seguidas.
@@ -111,6 +112,37 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    // Oferta de la cita: con el 50 % la postulación todavía no se libera, y el límite es el número
+    // total de convocatorias del plan (o ninguno, en los planes premium y VIP).
+    // Va en una consulta aparte: si faltara el SQL del segundo pago, no frena nada.
+    const { data: pago } = await supabase
+      .from('proyectos_clientes_serving')
+      .select('firma_digital, pago_en_dos_partes, saldo_pagado_en')
+      .eq('id', id_proyecto)
+      .maybeSingle<{ firma_digital: unknown; pago_en_dos_partes: boolean | null; saldo_pagado_en: string | null }>()
+    const planOferta = firmoOfertaCita(pago?.firma_digital) ? planServing(proyecto.plan_pago) : null
+    if (planOferta && pago?.pago_en_dos_partes && !pago.saldo_pagado_en) {
+      return NextResponse.json(
+        { error: 'Para postular, primero completa tu pago. Lo haces desde tu panel.' },
+        { status: 402 },
+      )
+    }
+    if (planOferta?.convocatorias) {
+      const { count: hechas } = await supabase
+        .from('postulaciones')
+        .select('id', { count: 'exact', head: true })
+        .eq('proyecto_id', id_proyecto)
+      if ((hechas || 0) >= planOferta.convocatorias) {
+        return NextResponse.json(
+          {
+            necesita_permiso: true,
+            error: `Ya usaste ${planOferta.convocatorias === 1 ? 'la convocatoria' : `las ${planOferta.convocatorias} convocatorias`} de tu plan. Puedes pedir permiso para otra.`,
+          },
+          { status: 409 },
+        )
+      }
+    }
+
     // Laboratorio: una sola postulación en total. Para otra, pide permiso como con el cupo semanal.
     if (proyecto.canal_origen === CANAL_LABORATORIO) {
       const { count: hechas } = await supabase
@@ -136,7 +168,7 @@ export async function POST(req: NextRequest) {
       .select('id', { count: 'exact', head: true })
       .eq('proyecto_id', id_proyecto)
       .gte('actualizada_en', hace7Dias)
-    if ((usadas || 0) >= cupo) {
+    if (!planOferta && (usadas || 0) >= cupo) {
       return NextResponse.json(
         {
           necesita_permiso: true,

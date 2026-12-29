@@ -7,6 +7,7 @@ import { PLAN_EMPRENDEDOR } from '@/lib/planEmprendedor'
 import { PLAN_RECONSTRUIR, NOMBRE_PLAN_RECONSTRUIR } from '@/lib/planReconstruir'
 import { BotonPagoBold } from '@/components/pagos/BotonPagoBold'
 import { formatoCOP } from '@/lib/mediosDePago'
+import { firmoOfertaCita } from '@/lib/ofertaServing'
 
 interface DashboardClientProps {
   proyecto: any
@@ -17,6 +18,7 @@ interface DashboardClientProps {
 
 export function DashboardClient({ proyecto, nombreMostrar, subirDocumento, otrosPagado }: DashboardClientProps) {
   const { t } = useTranslation()
+  const ofertaCita = firmoOfertaCita(proyecto?.firma_digital)
 
   const mensajePortalReplica = proyecto
     ? `Hola, quiero información sobre el Portal Réplica para mi proyecto "${proyecto.nombre_iniciativa}".`
@@ -103,14 +105,24 @@ export function DashboardClient({ proyecto, nombreMostrar, subirDocumento, otros
       {proyecto &&
         proyecto.pago_en_dos_partes === true &&
         !proyecto.saldo_pagado_en &&
-        proyecto.listo_para_encaje === true &&
+        (ofertaCita || proyecto.listo_para_encaje === true) &&
+        proyecto.estado_actual !== 'pendiente_aval' &&
         proyecto.estado_actual !== 'pendiente_pago' && (
           <div className="p-8 rounded-3xl border border-amber-300 bg-amber-50 text-center space-y-3">
-            <h3 className="text-lg font-black text-amber-800">Tu proyecto ya está estructurado</h3>
+            <h3 className="text-lg font-black text-amber-800">{ofertaCita ? 'Completa tu pago para postular' : 'Tu proyecto ya está estructurado'}</h3>
             <p className="text-amber-800 text-sm max-w-md mx-auto">
-              Para que empecemos a buscar las convocatorias a las que puedes postular, paga la segunda mitad de tu
-              estructuración: <strong>{formatoCOP(Number(proyecto.saldo_cop) || 0)}</strong>. Apenas pagues, la
-              búsqueda arranca sola.
+              {ofertaCita ? (
+                <>
+                  Te falta el 50 %: <strong>{formatoCOP(Number(proyecto.saldo_cop) || 0)}</strong>. Tienes un mes desde
+                  tu primer pago. Apenas lo completes, se liberan la postulación y el acompañamiento.
+                </>
+              ) : (
+                <>
+                  Para que empecemos a buscar las convocatorias a las que puedes postular, paga la segunda mitad de tu
+                  estructuración: <strong>{formatoCOP(Number(proyecto.saldo_cop) || 0)}</strong>. Apenas pagues, la
+                  búsqueda arranca sola.
+                </>
+              )}
             </p>
             <div className="max-w-sm mx-auto">
               <BotonPagoBold

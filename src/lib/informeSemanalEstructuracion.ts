@@ -4,6 +4,7 @@ import { PLAN_IMPULSO, NOMBRE_PLAN_IMPULSO, MESES_IMPULSO } from '@/lib/planImpu
 import { PLAN_RECONSTRUIR, NOMBRE_PLAN_RECONSTRUIR, MESES_RECONSTRUIR } from '@/lib/planReconstruir'
 import { PLAN_EMPRENDEDOR, NOMBRE_PLAN_EMPRENDEDOR, MESES_EMPRENDEDOR } from '@/lib/planEmprendedor'
 import { cupoSemanalDelPlan } from '@/lib/cupoPostulaciones'
+import { firmoOfertaCita, planServing } from '@/lib/ofertaServing'
 import { cargarPendientesCliente } from '@/lib/cargarPendientesCliente'
 
 /**
@@ -73,8 +74,8 @@ export type InformeSemanal = {
     descartadas: number
     sinDecidir: number
   }
-  postulaciones: { estaSemana: number; cupoSemanal: number; total: number }
-  plan: { inicio: string; fin: string; diasRestantes: number; meses: number }
+  postulaciones: { estaSemana: number; cupoSemanal: number | null; total: number; limiteTotal: number | null }
+  plan: { inicio: string; fin: string; diasRestantes: number; meses: number; sinDuracion: boolean }
   queLeFalta: string[]
 }
 
@@ -88,14 +89,16 @@ type FilaProyecto = {
   contrato_firmado: boolean | null
   pago_en_dos_partes: boolean | null
   saldo_pagado_en: string | null
+  firma_digital?: unknown
 }
 
 export const COLUMNAS_PROYECTO_INFORME =
-  'id, nombre_iniciativa, plan_pago, estado_actual, fecha_inicio_plan, created_at, contrato_firmado, pago_en_dos_partes, saldo_pagado_en'
+  'id, nombre_iniciativa, plan_pago, estado_actual, fecha_inicio_plan, created_at, contrato_firmado, pago_en_dos_partes, saldo_pagado_en, firma_digital'
 
 export function nombreDelPlan(planPago: string | null | undefined): string {
   return (
     MODALIDADES_ESTRUCTURACION.find((m) => m.id === String(planPago || ''))?.nombre ||
+    planServing(planPago)?.nombre ||
     (planPago === PLAN_IMPULSO ? NOMBRE_PLAN_IMPULSO : null) ||
     (planPago === PLAN_RECONSTRUIR ? NOMBRE_PLAN_RECONSTRUIR : null) ||
     (planPago === PLAN_EMPRENDEDOR ? NOMBRE_PLAN_EMPRENDEDOR : null) ||
@@ -106,10 +109,13 @@ export function nombreDelPlan(planPago: string | null | undefined): string {
 /** Inicio y fin del plan. Se cuenta desde la fecha de inicio del plan (cuando firmó y entró a pagar). */
 export function vigenciaDelPlan(p: Pick<FilaProyecto, 'plan_pago' | 'fecha_inicio_plan' | 'created_at'>) {
   const inicio = new Date(p.fecha_inicio_plan || p.created_at || Date.now())
-  const meses = MESES_POR_PLAN[p.plan_pago || ''] ?? 1
+  const plan = planServing(p.plan_pago)
+  // Los planes por número de convocatorias no tienen duración: siguen vigentes hasta que se completan.
+  const sinDuracion = plan !== null && plan.meses === null
+  const meses = MESES_POR_PLAN[p.plan_pago || ''] ?? plan?.meses ?? (sinDuracion ? 12 : 1)
   const fin = new Date(inicio)
   fin.setMonth(fin.getMonth() + meses)
-  return { inicio, fin, meses }
+  return { inicio, fin, meses, sinDuracion }
 }
 
 function plural(n: number, uno: string, varios: string): string {
@@ -187,11 +193,14 @@ export async function armarInformeSemanal(
   /* ---- 3. Postulaciones ---- */
   const filasPost = (postulaciones || []) as { actualizada_en: string | null }[]
   const estaSemana = filasPost.filter((p) => p.actualizada_en && new Date(p.actualizada_en).getTime() >= desde.getTime()).length
-  const cupoSemanal = cupoSemanalDelPlan(proyecto.plan_pago)
+  // Con la oferta de la cita no hay cupo por semana: el límite es el total de convocatorias del plan, o ninguno.
+  const planOferta = firmoOfertaCita(proyecto.firma_digital) ? planServing(proyecto.plan_pago) : null
+  const cupoSemanal = planOferta ? null : cupoSemanalDelPlan(proyecto.plan_pago)
+  const limiteTotal = planOferta?.convocatorias ?? null
 
   /* ---- 4. Plan ---- */
   let { inicio, fin } = vigenciaDelPlan(proyecto)
-  const { meses } = vigenciaDelPlan(proyecto)
+  const { meses, sinDuracion } = vigenciaDelPlan(proyecto)
   // Cortesías (y laboratorio): su plazo es el de la cortesía, en días, no el de un plan.
   if (proyecto.plan_pago === 'cortesia') {
     const { data: cort } = await db
@@ -219,7 +228,11 @@ export async function armarInformeSemanal(
     queLeFalta.push('Acepta tu contrato. Sin contrato no podemos postular por ti.')
   }
   if (proyecto.pago_en_dos_partes && !proyecto.saldo_pagado_en) {
-    queLeFalta.push('Paga la segunda mitad: con ella arranca la búsqueda de convocatorias.')
+    queLeFalta.push(
+      planOferta
+        ? 'Completa tu pago: con él se liberan la postulación y el acompañamiento.'
+        : 'Paga la segunda mitad: con ella arranca la búsqueda de convocatorias.',
+    )
   }
   try {
     const pend = await cargarPendientesCliente(db, { id: proyectoId, nombre_iniciativa: proyecto.nombre_iniciativa })
@@ -239,7 +252,7 @@ export async function armarInformeSemanal(
   if (sinDecidir > 0) {
     queLeFalta.push(`Decide sobre ${plural(sinDecidir, 'convocatoria', 'convocatorias')} en «Convocatorias para ti»: acéptala, déjala en espera o descártala.`)
   }
-  const quedanEstaSemana = Math.max(0, cupoSemanal - estaSemana)
+  const quedanEstaSemana = cupoSemanal === null ? 0 : Math.max(0, cupoSemanal - estaSemana)
   if (contar('elegida') > 0 && quedanEstaSemana > 0 && diasRestantes > 0) {
     queLeFalta.push(`Esta semana todavía puedes postular a ${plural(quedanEstaSemana, 'convocatoria más', 'convocatorias más')}.`)
   }
@@ -273,8 +286,8 @@ export async function armarInformeSemanal(
       descartadas: contar('descartada'),
       sinDecidir,
     },
-    postulaciones: { estaSemana, cupoSemanal, total: filasPost.length },
-    plan: { inicio: inicio.toISOString(), fin: fin.toISOString(), diasRestantes, meses },
+    postulaciones: { estaSemana, cupoSemanal, total: filasPost.length, limiteTotal },
+    plan: { inicio: inicio.toISOString(), fin: fin.toISOString(), diasRestantes, meses, sinDuracion },
     queLeFalta,
   }
 }
@@ -289,6 +302,16 @@ export const TEXTO_ELECCION: Record<ConvocatoriaDeLaSemana['eleccion'], string> 
   en_espera: 'En espera',
   descartada: 'Descartada',
   sin_decidir: 'Por decidir',
+}
+
+export function textoPostulaciones(inf: InformeSemanal): string {
+  const { estaSemana, cupoSemanal, total, limiteTotal } = inf.postulaciones
+  return `Esta semana: ${estaSemana}${cupoSemanal === null ? '' : ` de ${cupoSemanal}`}. En total: ${total}${limiteTotal === null ? '' : ` de ${limiteTotal}`}.`
+}
+
+export function textoPlan(inf: InformeSemanal): string {
+  if (inf.plan.sinDuracion) return 'Termina cuando se completan tus postulaciones.'
+  return `Te ${inf.plan.diasRestantes === 1 ? 'queda 1 día' : `quedan ${inf.plan.diasRestantes} días`}: termina el ${fechaCorta(inf.plan.fin)}.`
 }
 
 /** El informe en texto con formato, para guardarlo en PDF. */
@@ -313,10 +336,10 @@ export function informeSemanalAMarkdown(inf: InformeSemanal): string {
   )
   l.push('')
   l.push('## Postulaciones')
-  l.push(`- Esta semana: ${inf.postulaciones.estaSemana} de ${inf.postulaciones.cupoSemanal}. En total: ${inf.postulaciones.total}.`)
+  l.push(`- ${textoPostulaciones(inf)}`)
   l.push('')
   l.push('## Tu plan')
-  l.push(`- Te ${inf.plan.diasRestantes === 1 ? 'queda 1 día' : `quedan ${inf.plan.diasRestantes} días`}: termina el ${fechaCorta(inf.plan.fin)}.`)
+  l.push(`- ${textoPlan(inf)}`)
   l.push('')
   l.push('## Qué te falta hacer')
   for (const f of inf.queLeFalta) l.push(`- ${f}`)
@@ -333,8 +356,8 @@ export function informeSemanalAHtmlCorreo(inf: InformeSemanal): string[] {
         : `${inf.estructuracion.porcentaje} % de avance. Vamos en: ${esc(inf.estructuracion.pasoActual || 'por iniciar')}.`
     }`,
     `<strong>Convocatorias</strong><br>Te llegaron ${inf.convocatorias.totalNuevasEstaSemana} esta semana. En total: ${inf.convocatorias.aceptadas} aceptadas, ${inf.convocatorias.enEspera} en espera, ${inf.convocatorias.descartadas} descartadas y ${inf.convocatorias.sinDecidir} por decidir.`,
-    `<strong>Postulaciones</strong><br>Esta semana: ${inf.postulaciones.estaSemana} de ${inf.postulaciones.cupoSemanal}.`,
-    `<strong>Tu plan</strong><br>Te ${inf.plan.diasRestantes === 1 ? 'queda 1 día' : `quedan ${inf.plan.diasRestantes} días`}: termina el ${fechaCorta(inf.plan.fin)}.`,
+    `<strong>Postulaciones</strong><br>${textoPostulaciones(inf)}`,
+    `<strong>Tu plan</strong><br>${textoPlan(inf)}`,
     `<strong>Qué te falta hacer</strong><br>${inf.queLeFalta.map((f) => `• ${esc(f)}`).join('<br>')}`,
   ]
 }

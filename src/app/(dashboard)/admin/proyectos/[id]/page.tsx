@@ -5,6 +5,7 @@ import { FichaProyecto, type AreaFicha } from '@/components/panel/FichaProyecto'
 import { pasosDelMotor, PASOS_POR_AREA } from '@/lib/pasosDelMotor'
 import { MODALIDADES_ESTRUCTURACION } from '@/lib/estructuracionMapping'
 import { PLAN_IMPULSO, NOMBRE_PLAN_IMPULSO } from '@/lib/planImpulso'
+import { planServing } from '@/lib/ofertaServing'
 import { PLAN_RECONSTRUIR, NOMBRE_PLAN_RECONSTRUIR } from '@/lib/planReconstruir'
 import { PLAN_VISTA_PREVIA } from '@/lib/vistaPrevia'
 
@@ -121,6 +122,7 @@ export default async function FichaProyectoPage({
         correoCliente: proyecto.correo_cliente || 'Sin correo',
         modalidad:
           MODALIDADES_ESTRUCTURACION.find((m) => m.id === String(proyecto.plan_pago || ''))?.nombre ||
+    planServing(proyecto.plan_pago)?.nombre ||
     (proyecto.plan_pago === PLAN_IMPULSO ? NOMBRE_PLAN_IMPULSO : null) ||
     (proyecto.plan_pago === PLAN_RECONSTRUIR ? NOMBRE_PLAN_RECONSTRUIR : null) ||
     (proyecto.plan_pago === PLAN_VISTA_PREVIA ? 'Vista previa pagada (US$97), sin plan todavía' : null) ||
