@@ -18,7 +18,7 @@ const RELIEVE_BOTON =
 const FICHA = [
   ['Problema', 'Cosechas que se pierden por falta de energía.'],
   ['Objetivo', 'Refrigeración solar para 60 familias.'],
-  ['Presupuesto', 'Por actividad, para 12 meses.'],
+  ['Presupuesto', 'El valor total, para 12 meses.'],
 ]
 
 const CONVOCATORIAS = ['Energía para comunidades rurales', 'Innovación en el campo']
@@ -26,7 +26,7 @@ const CONVOCATORIAS = ['Energía para comunidades rurales', 'Innovación en el c
 const PASOS = [
   ['Haces tu diagnóstico', 'Nos cuentas qué te está frenando y lo esencial de tu proyecto.'],
   ['Eliges tu cita', 'Subes el documento que tengas y escoges el día. La reunión es virtual.'],
-  ['Lo ves en vivo', 'Estructuramos tu proyecto frente a ti y revisamos las convocatorias abiertas que pueden servirte.'],
+  ['Lo ves en vivo', 'Tu proyecto toma forma frente a ti y revisamos las convocatorias abiertas que pueden servirte.'],
 ]
 
 function BotonDiagnostico() {
@@ -80,9 +80,9 @@ export function PortadaOferta() {
         <div className="mx-auto grid max-w-[1200px] items-center gap-10 px-5 py-10 lg:grid-cols-[1fr_300px] lg:gap-14 lg:px-8 lg:py-14 xl:gap-20">
           <div>
             <h1 className="text-balance font-extrabold tracking-tight">
-              <span className="block text-5xl leading-none text-[#E3C795] md:text-6xl">Trae tu idea.</span>
+              <span className="block text-5xl leading-none text-[#E3C795] md:text-6xl">Una buena idea no basta.</span>
               <span className="mt-4 block text-[1.7rem] leading-tight md:text-4xl md:leading-[1.15]">
-                En una sola cita verás tu proyecto estructurado y las convocatorias abiertas para financiarlo.
+                Construyamos tu proyecto en vivo y salgamos a buscar los recursos.
               </span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-[#F3E7DC]/90">
@@ -91,7 +91,9 @@ export function PortadaOferta() {
             </p>
             <div className="mt-8">
               <BotonDiagnostico />
-              <p className="mt-3 text-[15px] text-[#F3E7DC]/80">El diagnóstico y la cita son gratis.</p>
+              <p className="mt-3 max-w-xl text-[15px] text-[#F3E7DC]/80">
+                El diagnóstico y la cita son gratis: te llevas el diagnóstico de tu proyecto y su nota concepto. El proyecto completo viene con un plan.
+              </p>
             </div>
           </div>
           <EjemploCita />

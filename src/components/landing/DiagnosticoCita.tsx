@@ -308,7 +308,7 @@ export function CierreCita({ codigo, respuestas }: { codigo: string; respuestas:
     <div>
       <h1 className="text-balance text-3xl font-extrabold tracking-tight md:text-4xl">Tu proyecto está listo para la cita</h1>
       <p className="mt-4 text-lg leading-relaxed">
-        En vivo estructuraremos tu proyecto y te mostraremos las convocatorias abiertas que pueden servirte. La cita es gratis, virtual y dura 40 minutos.
+        Construiremos tu proyecto en vivo y te mostraremos las convocatorias abiertas que pueden servirte. Te llevas el diagnóstico de tu proyecto y su nota concepto. La cita es gratis, virtual y dura 40 minutos.
       </p>
 
       <section className="mt-8 rounded-2xl border border-[#B08D57]/50 bg-white p-5 shadow-sm md:p-6">

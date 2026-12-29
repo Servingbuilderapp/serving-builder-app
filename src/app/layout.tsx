@@ -37,7 +37,7 @@ const cormorant = localFont({
 export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "Arquitectura Digital | Estructuración de Proyectos & Fondos",
-    description: "Plataforma inteligente de diagnóstico, formalización y estructuración de proyectos para Fondo Emprender, APC Colombia y convocatorias de financiamiento.",
+    description: "Una buena idea no basta. Construyamos tu proyecto en vivo y salgamos a buscar los recursos. El diagnóstico y la cita son gratis.",
   }
 }
 

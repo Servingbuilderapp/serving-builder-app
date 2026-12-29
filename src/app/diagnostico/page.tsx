@@ -3,7 +3,7 @@ import { DiagnosticoPageClient } from '@/components/landing/DiagnosticoPageClien
 
 export const metadata = {
   title: 'Tu diagnóstico | Arquitectura Digital',
-  description: 'Cuéntanos de tu proyecto y programa tu cita: lo estructuramos en vivo y vemos las convocatorias abiertas que pueden servirte.',
+  description: 'Cuéntanos de tu proyecto y programa tu cita: lo construimos en vivo y vemos las convocatorias abiertas que pueden servirte.',
 }
 
 export default function DiagnosticoPage() {

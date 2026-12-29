@@ -27,7 +27,7 @@ const TRAMOS = [
     clase: 'lg:col-span-2',
     columnas: 'lg:grid-cols-2',
     pasos: [
-      ['Estructuración', 'Convertimos tu idea y tus documentos en un proyecto claro y coherente.'],
+      ['Estructuración', 'Tu idea y tus documentos empiezan a tomar forma de proyecto.'],
       ['Búsqueda', 'Miramos contigo las convocatorias abiertas que pueden financiarlo.'],
     ],
   },
@@ -72,9 +72,10 @@ const SERVICIOS: { grupo: string; lema: string; items: { nombre: string; texto: 
 
 const PREGUNTAS = [
   ['¿Puedo empezar solo con una idea?', 'Sí. Es el punto de partida más común. Si ya tienes un documento, aunque esté incompleto, súbelo y trabajamos sobre él.'],
-  ['¿Qué pasa en la cita?', 'Es una reunión virtual de 40 minutos. Estructuramos tu proyecto en vivo, frente a ti, y miramos juntos las convocatorias abiertas que pueden servirte.'],
+  ['¿Qué pasa en la cita?', 'Es una reunión virtual de 40 minutos. Tu proyecto toma forma en vivo, frente a ti, y miramos juntos las convocatorias abiertas que pueden servirte.'],
   ['¿El diagnóstico y la cita tienen costo?', 'No. Los dos son gratis y no te comprometen a nada.'],
-  ['¿Qué me llevo de la cita?', 'Un reporte corto de la reunión, la nota concepto y los datos esenciales de tu proyecto. Si quieres que sigamos contigo, ahí mismo te mostramos cómo.'],
+  ['¿Qué me llevo de la cita?', 'El diagnóstico de tu proyecto, con lo que ya está bien, lo que falta y qué resolver primero, y tu nota concepto de una página. Son tuyos, aunque no sigas con nosotros.'],
+  ['¿Qué agrega un plan a lo que veo en la cita?', 'En la cita ves tu proyecto tomar forma. Con un plan recibes el proyecto completo y seguimos contigo hasta postularlo a las convocatorias.'],
   ['¿Lo hace la inteligencia artificial o una persona?', 'Las dos. La inteligencia artificial hace el trabajo pesado y va rápido. Una persona de Serving está contigo en la cita y revisa el proyecto junto a ti.'],
   ['¿Qué clase de recursos buscan?', 'Recursos no reembolsables: dinero que no se devuelve si cumples los objetivos del proyecto. Vienen de cooperación internacional, gobiernos, fundaciones y fondos públicos.'],
   ['¿Quién decide si gano la convocatoria?', 'La entidad que la abre. Nuestro trabajo es que llegues con un proyecto claro, completo y ajustado a lo que esa entidad pide.'],

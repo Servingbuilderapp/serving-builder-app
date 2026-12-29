@@ -116,9 +116,8 @@ export function EmpezarClient({ user }: EmpezarClientProps) {
           </h1>
 
           <p className="mx-auto mt-8 max-w-2xl text-[18px] leading-relaxed text-[#C7DBF7]">
-            Estructuramos tu proyecto, buscamos las convocatorias que encajan con
-            lo tuyo y te acompañamos hasta que la postulación queda enviada. Tú
-            decides cuánto quieres meterte:
+            Una buena idea no basta. Construyamos tu proyecto en vivo y salgamos
+            a buscar los recursos. Después, tú decides cómo seguir:
           </p>
 
           {/* Los tres caminos: aprender, hacerlo juntos, o delegarlo. */}
