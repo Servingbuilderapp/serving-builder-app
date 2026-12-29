@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { esEquipoServing } from '@/lib/guardiaEquipo'
-import { VERSION_CITA, puedeAgendar } from '@/lib/diagnosticoCita'
+import { ETIQUETA_PASO, VERSION_CITA, fechaEnDias, fechaLarga, pasoGuardado, tieneCita } from '@/lib/diagnosticoCita'
+import { revalidatePath } from 'next/cache'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,6 +22,38 @@ interface FilaDiagnostico {
   datos_formulario?: Record<string, string> | null
 }
 
+/** Siguiente paso, motivo y fecha: para saber a quién atender primero. */
+function EtiquetaPaso({ datos }: { datos: Record<string, string> }) {
+  const paso = pasoGuardado(datos)
+  const { titulo, motivo } = ETIQUETA_PASO[paso]
+  const color = paso === 'prioritaria' ? 'bg-[#B08D57] text-[#0E2B3B]' : tieneCita(paso) ? 'bg-[#153F55] text-white' : 'bg-[#0E2B3B]/10 text-[#0E2B3B]'
+  return (
+    <>
+      <span className={`mb-1 inline-block whitespace-nowrap rounded-md px-2 py-1 ${color}`}>{titulo}</span>
+      {motivo ? <span className="block font-medium text-[#0E2B3B]/70">{motivo}</span> : null}
+      {datos.seguimiento ? (
+        <span className="block font-medium text-[#0E2B3B]/70">
+          {datos.seguimientoHecho ? `Ya se le escribió el ${fechaLarga(datos.seguimientoHecho)}` : `Escribirle el ${fechaLarga(datos.seguimiento)}`}
+        </span>
+      ) : null}
+    </>
+  )
+}
+
+/** Quita a la persona de la lista de «Toca escribirles». No envía nada. */
+async function yaLeEscribi(datos: FormData) {
+  'use server'
+  if (!(await esEquipoServing())) return
+  const id = String(datos.get('id') || '')
+  const { data } = await supabaseAdmin.from('diagnosticos').select('datos_formulario').eq('id', id).maybeSingle()
+  if (!data) return
+  await supabaseAdmin
+    .from('diagnosticos')
+    .update({ datos_formulario: { ...(data.datos_formulario as Record<string, string>), seguimientoHecho: fechaEnDias(0) } })
+    .eq('id', id)
+  revalidatePath('/admin/diagnosticos')
+}
+
 /** Diagnósticos gratuitos: quién lo hizo y qué le salió. Solo el equipo de Serving. */
 export default async function AdminDiagnosticosPage() {
   if (!(await esEquipoServing())) redirect('/dashboard')
@@ -30,6 +63,14 @@ export default async function AdminDiagnosticosPage() {
   const filas = ((data || []) as FilaDiagnostico[]).sort((a, b) =>
     String(b.created_at || '').localeCompare(String(a.created_at || '')),
   )
+
+  const hoy = fechaEnDias(0)
+  const porEscribir = filas
+    .filter((f) => {
+      const d = f.datos_formulario
+      return d?.version === VERSION_CITA && d.seguimiento && d.seguimiento <= hoy && !d.seguimientoHecho
+    })
+    .sort((a, b) => a.datos_formulario!.seguimiento.localeCompare(b.datos_formulario!.seguimiento))
 
   return (
     <div className="space-y-6">
@@ -44,6 +85,31 @@ export default async function AdminDiagnosticosPage() {
         <p className="text-sm font-bold text-red-600">No se pudo cargar la lista: {error.message}</p>
       )}
 
+      {porEscribir.length > 0 && (
+        <section className="rounded-2xl border border-[#B08D57] bg-[#FBF5EE] p-5 text-[#0E2B3B]">
+          <h2 className="text-lg font-black">Toca escribirles</h2>
+          <ul className="mt-2 divide-y divide-[#0E2B3B]/10">
+            {porEscribir.map((f) => (
+              <li key={f.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                <span>
+                  <Link href={`/admin/diagnosticos/${f.id}`} className="font-bold underline underline-offset-2">
+                    {f.nombre}
+                  </Link>{' '}
+                  · {f.whatsapp} · {ETIQUETA_PASO[pasoGuardado(f.datos_formulario!)].motivo} · desde el{' '}
+                  {fechaLarga(f.datos_formulario!.seguimiento)}
+                </span>
+                <form action={yaLeEscribi}>
+                  <input type="hidden" name="id" value={f.id} />
+                  <button type="submit" className="rounded-lg border border-[#0E2B3B]/30 bg-white px-4 py-2 font-bold">
+                    Ya le escribí
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className="overflow-x-auto rounded-2xl border border-color-base-200 bg-white text-[#0E2B3B]">
         <table className="w-full text-sm">
           <thead className="bg-color-base-200/60 text-left text-[11px] uppercase tracking-wider">
@@ -52,7 +118,7 @@ export default async function AdminDiagnosticosPage() {
               <th className="px-4 py-3">Quién</th>
               <th className="px-4 py-3">Correo / WhatsApp</th>
               <th className="px-4 py-3">Proyecto</th>
-              <th className="px-4 py-3">Puntaje o camino</th>
+              <th className="px-4 py-3">Puntaje o siguiente paso</th>
               <th className="px-4 py-3">Resultado</th>
             </tr>
           </thead>
@@ -81,7 +147,7 @@ export default async function AdminDiagnosticosPage() {
                 <td className="px-4 py-3 font-black text-color-primary">
                   {f.datos_formulario?.version === VERSION_CITA ? (
                     <span className="text-xs">
-                      {puedeAgendar(f.datos_formulario.inversion) ? 'Para cita' : 'Membresía'}
+                      <EtiquetaPaso datos={f.datos_formulario} />
                       <span className="block font-medium text-[#0E2B3B]/70">Urgencia: {f.datos_formulario.urgencia}</span>
                       {f.datos_formulario.decision ? (
                         <span className="block font-medium text-[#0E2B3B]/70">Decide: {f.datos_formulario.decision}</span>

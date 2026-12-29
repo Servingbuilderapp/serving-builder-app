@@ -7,7 +7,7 @@ import { EnlaceClienteAdmin } from '@/components/diagnostico/EnlaceClienteAdmin'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { esEquipoServing } from '@/lib/guardiaEquipo'
 import { ResultadoDiagnosticoVista } from '@/components/diagnostico/ResultadoDiagnosticoVista'
-import { BUCKET_DOCUMENTOS, ETIQUETAS, VERSION_CITA, carpetaDocumentos } from '@/lib/diagnosticoCita'
+import { BUCKET_DOCUMENTOS, ETIQUETAS, ETIQUETA_PASO, VERSION_CITA, carpetaDocumentos, fechaLarga, pasoGuardado } from '@/lib/diagnosticoCita'
 import type { DiagnosticoResultadoV2 } from '@/app/api/diagnostico-v2/route'
 
 export const dynamic = 'force-dynamic'
@@ -61,6 +61,9 @@ export default async function AdminDiagnosticoDetallePage({
     ['Sostenibilidad', f.modeloSostenibilidad],
     ['Escalabilidad', f.estrategiaEscalabilidad],
     ...(esCita ? ETIQUETAS.map(([campo, nombre]): [string, string | undefined] => [nombre, f[campo]]) : []),
+    ['Mínimo que se le preguntó', f.minimo],
+    ['Siguiente paso', esCita ? [ETIQUETA_PASO[pasoGuardado(f)].titulo, ETIQUETA_PASO[pasoGuardado(f)].motivo].filter(Boolean).join('. ') : undefined],
+    ['Fecha para escribirle', f.seguimiento ? `${fechaLarga(f.seguimiento)}${f.seguimientoElegido ? ' (la escogió)' : ''}` : undefined],
     ['Llegó por', f.aliado],
   ]
 

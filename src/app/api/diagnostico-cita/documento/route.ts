@@ -6,7 +6,8 @@ import {
   MAXIMO_DOCUMENTOS,
   VERSION_CITA,
   carpetaDocumentos,
-  puedeAgendar,
+  pasoGuardado,
+  tieneCita,
 } from '@/lib/diagnosticoCita'
 
 /**
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
       .eq('codigo_acceso', codigoLimpio)
       .maybeSingle()
     const datos = (fila?.datos_formulario || {}) as Record<string, string>
-    if (datos.version !== VERSION_CITA || !puedeAgendar(datos.inversion)) {
+    if (datos.version !== VERSION_CITA || !tieneCita(pasoGuardado(datos))) {
       return NextResponse.json({ error: 'No encontramos tu diagnóstico.' }, { status: 404 })
     }
 

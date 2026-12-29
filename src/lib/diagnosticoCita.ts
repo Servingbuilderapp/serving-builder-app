@@ -2,9 +2,8 @@
  * Diagnóstico con cita (28 dic 2026, decisión del dueño).
  *
  * Primero detecta si la persona es nuestro cliente (situación, dolor, urgencia e inversión) y
- * después recoge lo clave del proyecto. Según lo que responda sobre la inversión:
- *   - Puede invertir: sube su documento y programa la cita (estructuración en vivo, gratis).
- *   - Por ahora no: no ve la agenda; ve las membresías y recibe una guía de regalo.
+ * después recoge lo clave del proyecto. Cada persona termina en su propio siguiente paso: ver
+ * `siguientePaso` (29 dic 2026).
  */
 
 /** Marca que se guarda en datos_formulario para distinguir estos diagnósticos de los anteriores. */
@@ -19,6 +18,12 @@ export const MAXIMO_DOCUMENTOS = 3
 
 /** Carpeta donde queda lo que sube cada persona. */
 export const carpetaDocumentos = (codigo: string) => `diagnosticos/${codigo}`
+
+export const COLOMBIA = 'Colombia'
+export const PAISES = [COLOMBIA, 'Otro país']
+
+/** Mínimo para invertir: por el valor del plan más económico de la cita. En pesos en Colombia y en dólares afuera. */
+export const minimoInversion = (pais: string) => (pais === COLOMBIA ? '$8 millones de pesos' : 'US$2.500')
 
 export const PERFILES = ['Emprendedor', 'Empresa', 'Fundación u otra organización']
 export const EQUIPOS = ['Solo yo', '2 a 10', '11 a 50', '51 a 200', 'Más de 200']
@@ -36,14 +41,18 @@ export const FRENOS = [
   'Ya postulé y no pasé',
   'Otro',
 ]
-export const URGENCIAS = ['Este mes', 'En 1 a 3 meses', 'En 3 a 6 meses', 'Solo estoy explorando']
+const SOLO_EXPLORA = 'Solo estoy explorando'
+export const URGENCIAS = ['Este mes', 'En 1 a 3 meses', 'En 3 a 6 meses', SOLO_EXPLORA]
 export const INVERSION_NO = 'Por ahora no'
-export const INVERSIONES = ['Sí, ahora', 'Sí, en los próximos meses', INVERSION_NO]
+const INVERSION_DESPUES = 'Sí, en los próximos meses'
+export const INVERSIONES = ['Sí, ahora', INVERSION_DESPUES, INVERSION_NO]
 export const DECIDE_SOLO = 'Yo solo'
 /** Con quién decide. No le quita la cita a nadie: si no decide solo, se le sugiere invitar a esa persona. */
 export const DECISIONES = [DECIDE_SOLO, 'Con mi socio o socios', 'Con mi pareja o familia', 'Con la junta o dirección', 'Otra persona']
 
 export const RESPUESTAS_VACIAS = {
+  pais: '',
+  ciudadPais: '',
   perfil: '',
   equipo: '',
   situacionCritica: '',
@@ -69,7 +78,6 @@ export const RESPUESTAS_VACIAS = {
   organizacion: '',
   email: '',
   whatsapp: '',
-  ciudadPais: '',
 }
 
 export type RespuestasCita = typeof RESPUESTAS_VACIAS
@@ -78,10 +86,10 @@ export type CampoCita = keyof RespuestasCita
 /** Campos sin los cuales no se puede pasar al siguiente paso. */
 export function faltantes(paso: number, r: RespuestasCita): CampoCita[] {
   const porPaso: Record<number, CampoCita[]> = {
-    1: ['perfil', 'situacionCritica'],
+    1: ['pais', 'ciudadPais', 'perfil', 'situacionCritica'],
     2: ['freno', 'siNadaCambia', 'siSeResuelve', 'urgencia', 'inversion', 'decision'],
     3: ['nombreProyecto', 'descripcionGeneral', 'problema', 'beneficiarios', 'objetivoGeneral', 'presupuesto', 'tiempoEjecucion'],
-    4: ['nombre', 'email', 'whatsapp', 'ciudadPais'],
+    4: ['nombre', 'email', 'whatsapp'],
   }
   const lista = [...(porPaso[paso] || [])]
   if (paso === 1 && r.perfil && r.perfil !== PERFILES[0]) lista.push('equipo')
@@ -94,7 +102,46 @@ export function faltantes(paso: number, r: RespuestasCita): CampoCita[] {
 
 export const correoValido = (c: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.trim())
 
-export const puedeAgendar = (inversion: string) => inversion !== INVERSION_NO
+/**
+ * SIGUIENTE PASO DE CADA PERSONA (láminas del dueño, 29 dic 2026).
+ * Los tres últimos no califican hoy: se guarda el motivo y una fecha para volver a escribirles.
+ */
+export type SiguientePaso = 'prioritaria' | 'cita' | 'momento' | 'dinero' | 'necesidad'
+
+export function siguientePaso(r: { perfil?: string; equipo?: string; urgencia?: string; inversion?: string }): SiguientePaso {
+  if (r.urgencia === SOLO_EXPLORA) return 'necesidad'
+  if (r.inversion === INVERSION_NO) return 'dinero'
+  const esGrande = r.perfil !== PERFILES[0] && ['51 a 200', 'Más de 200'].includes(r.equipo || '')
+  if (esGrande) return 'prioritaria'
+  return r.inversion === INVERSION_DESPUES ? 'momento' : 'cita'
+}
+
+export const tieneCita = (paso: SiguientePaso) => paso === 'prioritaria' || paso === 'cita'
+
+/** El paso guardado. Los diagnósticos del 28 y 29 dic no lo traen: ahí solo «Por ahora no» quedaba sin cita. */
+export function pasoGuardado(datos: Record<string, string>): SiguientePaso {
+  return (datos.siguientePaso as SiguientePaso) || (datos.inversion === INVERSION_NO ? 'dinero' : 'cita')
+}
+
+/** Cómo se lee en el panel del equipo. */
+export const ETIQUETA_PASO: Record<SiguientePaso, { titulo: string; motivo?: string }> = {
+  prioritaria: { titulo: 'Cita prioritaria', motivo: 'Empresa u organización grande' },
+  cita: { titulo: 'Cita' },
+  momento: { titulo: 'Seguimiento con fecha', motivo: 'Todavía no es su momento' },
+  dinero: { titulo: 'Membresía o Academia', motivo: 'No tiene el dinero hoy' },
+  necesidad: { titulo: 'Contenido', motivo: 'Solo está explorando' },
+}
+
+/** Días para volver a escribirle. En `momento` la persona puede escoger otra fecha. */
+export const DIAS_SEGUIMIENTO: Partial<Record<SiguientePaso, number>> = { momento: 30, dinero: 30, necesidad: 90 }
+
+/** Fecha de Colombia (AAAA-MM-DD) dentro de tantos días. */
+export function fechaEnDias(dias: number): string {
+  return new Date(Date.now() + dias * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
+}
+
+export const fechaLarga = (fecha: string) =>
+  new Date(`${fecha}T12:00:00Z`).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 
 /** Preguntas y respuestas para verlas en el panel del equipo. */
 export const ETIQUETAS: [CampoCita, string][] = [
@@ -107,7 +154,7 @@ export const ETIQUETAS: [CampoCita, string][] = [
   ['siNadaCambia', 'Qué perdería si todo sigue igual'],
   ['siSeResuelve', 'Qué cambiaría si lo resuelve'],
   ['urgencia', 'Urgencia'],
-  ['inversion', 'Puede invertir entre US$1.500 y US$4.000'],
+  ['inversion', 'Puede invertir'],
   ['decision', 'Quién toma la decisión de invertir'],
   ['descripcionGeneral', 'De qué se trata'],
   ['usoDinero', 'En qué usaría el dinero'],

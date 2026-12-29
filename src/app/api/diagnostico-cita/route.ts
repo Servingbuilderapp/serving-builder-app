@@ -3,10 +3,15 @@ import { randomBytes } from 'crypto'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { buscarAliado } from '@/lib/aliados'
 import {
+  COLOMBIA,
+  DIAS_SEGUIMIENTO,
   RESPUESTAS_VACIAS,
   VERSION_CITA,
   faltantes,
-  puedeAgendar,
+  fechaEnDias,
+  minimoInversion,
+  siguientePaso,
+  tieneCita,
   type CampoCita,
   type RespuestasCita,
 } from '@/lib/diagnosticoCita'
@@ -21,11 +26,18 @@ export async function POST(req: Request) {
     for (const campo of Object.keys(RESPUESTAS_VACIAS) as CampoCita[]) {
       if (typeof cuerpo[campo] === 'string') r[campo] = (cuerpo[campo] as string).trim().slice(0, MAXIMO_LETRAS)
     }
-    // Quien tenía la página abierta antes de que existiera esta pregunta no pierde su diagnóstico.
+    // Quien tenía la página abierta antes de que existieran estas preguntas no pierde su diagnóstico.
     if (cuerpo.decision === undefined) r.decision = 'Sin responder'
+    const conPais = cuerpo.pais !== undefined
+    if (!conPais) r.pais = 'Sin responder'
     if ([1, 2, 3, 4].some((paso) => faltantes(paso, r).length > 0)) {
       return NextResponse.json({ error: 'Faltan respuestas por completar.' }, { status: 400 })
     }
+
+    if (r.pais === COLOMBIA && !/colombia/i.test(r.ciudadPais)) r.ciudadPais = `${r.ciudadPais}, Colombia`
+    const paso = siguientePaso(r)
+    const dias = DIAS_SEGUIMIENTO[paso]
+    const seguimiento = dias ? fechaEnDias(dias) : ''
 
     const aliado = await buscarAliado(cuerpo.aliado)
     const codigo = randomBytes(18).toString('base64url')
@@ -43,11 +55,18 @@ export async function POST(req: Request) {
       score_preparacion_convocatorias: 0,
       plan_recomendado: 'esencial',
       codigo_acceso: codigo,
-      datos_formulario: { ...r, version: VERSION_CITA, ...(aliado ? { aliado: aliado.nombre } : {}) },
+      datos_formulario: {
+        ...r,
+        version: VERSION_CITA,
+        siguientePaso: paso,
+        ...(conPais ? { minimo: minimoInversion(r.pais) } : {}),
+        ...(seguimiento ? { seguimiento } : {}),
+        ...(aliado ? { aliado: aliado.nombre } : {}),
+      },
     })
     if (error) throw error
 
-    return NextResponse.json({ codigo, agenda: puedeAgendar(r.inversion) })
+    return NextResponse.json({ codigo, paso, agenda: tieneCita(paso) })
   } catch (error) {
     console.error('Error en /api/diagnostico-cita:', error)
     return NextResponse.json({ error: 'No pudimos guardar tu diagnóstico. Intenta de nuevo.' }, { status: 500 })

@@ -9,6 +9,7 @@ import { marcarDiagnosticoHecho } from '@/components/landing/AccesoDiagnostico'
 import { AGENDA_SERVING } from '@/lib/agendas'
 import {
   BUCKET_DOCUMENTOS,
+  COLOMBIA,
   DECIDE_SOLO,
   DECISIONES,
   EQUIPOS,
@@ -16,14 +17,20 @@ import {
   FRENOS,
   INVERSIONES,
   MAXIMO_DOCUMENTO_MB,
+  PAISES,
   PERFILES,
   RESPUESTAS_VACIAS,
   SITUACIONES,
   URGENCIAS,
   WHATSAPP_SERVING,
   faltantes,
+  fechaEnDias,
+  fechaLarga,
+  minimoInversion,
+  tieneCita,
   type CampoCita,
   type RespuestasCita,
+  type SiguientePaso,
 } from '@/lib/diagnosticoCita'
 
 const PASOS = ['Sobre ti', 'Tu necesidad', 'Tu proyecto', 'Tus datos']
@@ -52,13 +59,14 @@ export function DiagnosticoCita() {
   const [marcados, setMarcados] = useState<CampoCita[]>([])
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
-  const [fin, setFin] = useState<{ codigo: string; agenda: boolean } | null>(null)
+  const [fin, setFin] = useState<{ codigo: string; paso: SiguientePaso } | null>(null)
   const arriba = useRef<HTMLDivElement | null>(null)
 
   useEffect(recordarAliadoDelEnlace, [])
 
   const cambiar = (campo: CampoCita, valor: string) => {
-    setR((antes) => ({ ...antes, [campo]: valor }))
+    // Si cambia el país, cambia la moneda del mínimo: esa respuesta se vuelve a pedir.
+    setR((antes) => ({ ...antes, [campo]: valor, ...(campo === 'pais' ? { inversion: '', ciudadPais: '' } : {}) }))
     setMarcados((antes) => antes.filter((c) => c !== campo))
   }
   const subir = () => arriba.current?.scrollIntoView({ block: 'start' })
@@ -131,10 +139,10 @@ export function DiagnosticoCita() {
   return (
     <div ref={arriba} className="mx-auto w-full max-w-3xl scroll-mt-6 rounded-3xl bg-[#FBF5EE] p-6 text-[#12394D] shadow-[0_30px_70px_-25px_rgba(0,0,0,0.6)] md:p-10">
       {fin ? (
-        fin.agenda ? (
+        tieneCita(fin.paso) ? (
           <CierreCita codigo={fin.codigo} respuestas={r} />
         ) : (
-          <CierreMembresia nombre={r.nombre} />
+          <CierreSinCita paso={fin.paso} codigo={fin.codigo} respuestas={r} />
         )
       ) : (
         <>
@@ -153,6 +161,8 @@ export function DiagnosticoCita() {
           <div className="mt-8 space-y-9">
             {paso === 1 ? (
               <>
+                {opciones('pais', '¿En qué país estás?', PAISES)}
+                {r.pais ? texto('ciudadPais', r.pais === COLOMBIA ? '¿En qué ciudad?' : '¿En qué ciudad y país?') : null}
                 {opciones('perfil', '¿Quién presenta el proyecto?', PERFILES)}
                 {r.perfil && r.perfil !== PERFILES[0]
                   ? opciones('equipo', '¿Cuántas personas trabajan en tu empresa u organización?', EQUIPOS)
@@ -173,7 +183,7 @@ export function DiagnosticoCita() {
                 {opciones('urgencia', '¿Qué tan urgente es para ti resolverlo?', URGENCIAS)}
                 {opciones(
                   'inversion',
-                  'Estructurar bien un proyecto requiere una inversión de entre US$1.500 y US$4.000. ¿Estás en condiciones de hacerla?',
+                  `¿Cuentas con al menos ${minimoInversion(r.pais)} para invertir en estructurar tu proyecto?`,
                   INVERSIONES,
                 )}
                 {opciones('decision', '¿Quién toma la decisión de hacer esta inversión?', DECISIONES)}
@@ -215,7 +225,6 @@ export function DiagnosticoCita() {
                 {texto('organizacion', 'Nombre de tu empresa u organización', { ayuda: 'Opcional', auto: 'organization' })}
                 {texto('email', 'Tu correo', { tipo: 'email', auto: 'email' })}
                 {texto('whatsapp', 'Tu WhatsApp, con el indicativo del país', { tipo: 'tel', auto: 'tel' })}
-                {texto('ciudadPais', 'Ciudad y país')}
                 <p className="text-[15px] text-[#12394D]/85">
                   Al terminar aceptas nuestra{' '}
                   <Link href="/privacy" target="_blank" className="font-semibold underline underline-offset-2">
@@ -350,22 +359,99 @@ const MEMBRESIAS = [
   ['Arquitecto', '3 proyectos'],
 ]
 
-/** Por ahora no puede invertir: regalo y membresías, sin agenda. */
-export function CierreMembresia({ nombre }: { nombre: string }) {
+function Regalo() {
   return (
-    <div>
-      <h1 className="text-balance text-3xl font-extrabold tracking-tight md:text-4xl">
-        Gracias, {nombre.trim().split(/\s+/)[0]}. Esto es para ti
-      </h1>
-      <section className="mt-6 rounded-2xl bg-[#153F55] p-6 text-[#F3E7DC] shadow-lg md:p-8">
-        <p className="font-semibold text-[#E3C795]">Tu regalo</p>
-        <h2 className="mt-1 text-2xl font-extrabold leading-snug">Los 5 puntos que debe tener tu proyecto antes de postular</h2>
-        <p className="mt-2 text-lg">Una guía corta para que avances desde hoy.</p>
-        <Link href="/guia/cinco-puntos" target="_blank" className={`${BOTON} mt-5 !from-[#D8B67E] !to-[#B08D57] !text-[#0E2B3B]`}>
-          Abrir mi guía
-        </Link>
-      </section>
+    <section className="mt-8 rounded-2xl bg-[#153F55] p-6 text-[#F3E7DC] shadow-lg md:p-8">
+      <p className="font-semibold text-[#E3C795]">Tu regalo</p>
+      <h2 className="mt-1 text-2xl font-extrabold leading-snug">Los 5 puntos que debe tener tu proyecto antes de postular</h2>
+      <p className="mt-2 text-lg">Una guía corta para que avances desde hoy.</p>
+      <Link href="/guia/cinco-puntos" target="_blank" className={`${BOTON} mt-5 !from-[#D8B67E] !to-[#B08D57] !text-[#0E2B3B]`}>
+        Abrir mi guía
+      </Link>
+    </section>
+  )
+}
 
+/** Todavía no es su momento: escoge cuándo quiere que le escribamos. */
+function EscogerFecha({ codigo }: { codigo: string }) {
+  const [fecha, setFecha] = useState('')
+  const [guardada, setGuardada] = useState('')
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState('')
+
+  const guardar = async () => {
+    setGuardando(true)
+    setError('')
+    try {
+      const res = await fetch('/api/diagnostico-cita/seguimiento', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ codigo, fecha }),
+      })
+      const datos = await res.json()
+      if (!res.ok) throw new Error(datos.error)
+      setGuardada(fecha)
+    } catch (e) {
+      setError((e instanceof Error && e.message) || 'No pudimos guardar la fecha. Intenta de nuevo.')
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  return (
+    <section className="mt-6 rounded-2xl border border-[#B08D57]/50 bg-white p-5 shadow-sm md:p-6">
+      <h2 className="text-xl font-extrabold">¿Cuándo quieres que te escribamos?</h2>
+      {guardada ? (
+        <p role="status" className="mt-3 flex items-center gap-2 text-lg font-semibold text-[#1F6B45]">
+          <Check className="h-5 w-5 shrink-0" /> Listo. Te escribimos el {fechaLarga(guardada)}.
+        </p>
+      ) : (
+        <>
+          <div className="mt-4 flex flex-wrap gap-2.5">
+            {[1, 2, 3, 6].map((meses) => {
+              const f = fechaEnDias(meses * 30)
+              return (
+                <button
+                  key={meses}
+                  type="button"
+                  aria-pressed={fecha === f}
+                  onClick={() => setFecha(f)}
+                  className={`rounded-xl border px-4 py-3 text-base font-semibold ${RELIEVE} ${
+                    fecha === f ? 'border-[#153F55] bg-[#153F55] text-white' : 'border-[#B08D57]/50 bg-white text-[#12394D]'
+                  }`}
+                >
+                  En {meses} {meses === 1 ? 'mes' : 'meses'}
+                </button>
+              )
+            })}
+          </div>
+          <label className="mt-4 block text-base font-semibold">
+            O escoge el día
+            <input
+              type="date"
+              value={fecha}
+              min={fechaEnDias(1)}
+              max={fechaEnDias(365)}
+              onChange={(e) => setFecha(e.target.value)}
+              className={`${CAMPO} mt-2 block border-[#B08D57]/60 sm:!w-60`}
+            />
+          </label>
+          <button type="button" onClick={guardar} disabled={!fecha || guardando} className={`${BOTON} mt-5`}>
+            {guardando ? <Loader2 className="h-5 w-5 animate-spin" /> : <CalendarDays className="h-5 w-5" />}
+            Guardar mi fecha
+          </button>
+          {error ? <p role="alert" className="mt-3 font-semibold text-[#A3341F]">{error}</p> : null}
+        </>
+      )}
+    </section>
+  )
+}
+
+/** No tiene el dinero hoy: algo distinto, no lo mismo más barato. De segunda, las 30 páginas. */
+function OtraForma({ respuestas }: { respuestas: RespuestasCita }) {
+  const mensaje = `Hola, soy ${respuestas.nombre}. Hice mi diagnóstico del proyecto «${respuestas.nombreProyecto}» y quiero saber cómo recibir las 30 páginas de mi proyecto.`
+  return (
+    <>
       <h2 className="mt-10 text-2xl font-extrabold">Avanza por tu cuenta con una membresía</h2>
       <p className="mt-2 text-lg leading-relaxed">
         Armas tu proyecto paso a paso en la plataforma, buscas convocatorias en Centinela Digital y haces hasta 3 postulaciones por proyecto.
@@ -381,6 +467,37 @@ export function CierreMembresia({ nombre }: { nombre: string }) {
       <Link href="/membresia" className={`${BOTON} mt-6`}>
         Ver membresías <ArrowRight className="h-5 w-5" />
       </Link>
+      <p className="mt-6 text-lg">
+        ¿Prefieres aprender a estructurar proyectos?{' '}
+        <Link href="/academia" className="font-bold underline decoration-[#B08D57] decoration-2 underline-offset-4">
+          Conoce la Academia
+        </Link>
+      </p>
+      <p className="mt-3 text-lg">
+        ¿Quieres que lo escribamos nosotros?{' '}
+        <a
+          href={`https://wa.me/${WHATSAPP_SERVING}?text=${encodeURIComponent(mensaje)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-bold underline decoration-[#B08D57] decoration-2 underline-offset-4"
+        >
+          Pregunta por las 30 páginas de tu proyecto
+        </a>
+      </p>
+    </>
+  )
+}
+
+/** Hoy no va a la cita. Cada motivo tiene su propio siguiente paso. */
+export function CierreSinCita({ paso, codigo, respuestas }: { paso: SiguientePaso; codigo: string; respuestas: RespuestasCita }) {
+  return (
+    <div>
+      <h1 className="text-balance text-3xl font-extrabold tracking-tight md:text-4xl">
+        Gracias, {respuestas.nombre.trim().split(/\s+/)[0]}. {paso === 'momento' ? 'Seguimos cuando estés listo' : 'Esto es para ti'}
+      </h1>
+      {paso === 'momento' ? <EscogerFecha codigo={codigo} /> : null}
+      <Regalo />
+      {paso === 'dinero' ? <OtraForma respuestas={respuestas} /> : null}
       <p className="mt-8 text-lg">Cuando estés listo para estructurarlo con nosotros, aquí te esperamos.</p>
     </div>
   )
