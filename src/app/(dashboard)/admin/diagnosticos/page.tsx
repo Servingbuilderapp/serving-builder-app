@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { esEquipoServing } from '@/lib/guardiaEquipo'
-import { ETIQUETA_PASO, VERSION_CITA, fechaEnDias, fechaLarga, pasoGuardado, tieneCita } from '@/lib/diagnosticoCita'
+import { ETIQUETA_PASO, VERSION_CITA, fechaEnDias, fechaLarga, pasoGuardado, posibleFondo, tieneCita } from '@/lib/diagnosticoCita'
 import { revalidatePath } from 'next/cache'
 
 export const dynamic = 'force-dynamic'
@@ -31,6 +31,7 @@ function EtiquetaPaso({ datos }: { datos: Record<string, string> }) {
     <>
       <span className={`mb-1 inline-block whitespace-nowrap rounded-md px-2 py-1 ${color}`}>{titulo}</span>
       {motivo ? <span className="block font-medium text-[#0E2B3B]/70">{motivo}</span> : null}
+      {posibleFondo(datos) ? <span className="block font-bold text-[#7A5A2E]">Posible Fondo Emprender</span> : null}
       {datos.seguimiento ? (
         <span className="block font-medium text-[#0E2B3B]/70">
           {datos.seguimientoHecho ? `Ya se le escribió el ${fechaLarga(datos.seguimientoHecho)}` : `Escribirle el ${fechaLarga(datos.seguimiento)}`}

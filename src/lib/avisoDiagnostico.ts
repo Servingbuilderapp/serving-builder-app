@@ -1,5 +1,5 @@
 import { buildEmailTemplate, sendEmail } from '@/lib/email'
-import { COLOMBIA, ETIQUETA_PASO, fechaLarga, tieneCita, type RespuestasCita, type SiguientePaso } from '@/lib/diagnosticoCita'
+import { COLOMBIA, ETIQUETA_PASO, fechaLarga, posibleFondo, tieneCita, type RespuestasCita, type SiguientePaso } from '@/lib/diagnosticoCita'
 
 /**
  * AVISO AL EQUIPO apenas entra un diagnóstico, para contestar en minutos.
@@ -18,7 +18,11 @@ export function numeroWhatsapp(whatsapp: string, pais: string): string {
 
 export function primerMensaje(r: RespuestasCita, paso: SiguientePaso): string {
   const nombre = r.nombre.trim().split(/\s+/)[0]
-  const pregunta = tieneCita(paso) ? '¿Ya escogiste el día de tu cita?' : '¿Qué es lo que más te está frenando hoy?'
+  const pregunta = tieneCita(paso)
+    ? '¿Ya escogiste el día de tu cita?'
+    : paso === 'dinero' && posibleFondo(r)
+      ? '¿Ya empezaste la Ruta Emprendedora del SENA?'
+      : '¿Qué es lo que más te está frenando hoy?'
   return `Hola, ${nombre}. Soy Gonzalo, de Serving. Vi tu proyecto ${r.nombreProyecto.trim()}. ${pregunta}`
 }
 
@@ -35,6 +39,7 @@ export async function avisarDiagnosticoNuevo(r: RespuestasCita, paso: SiguienteP
       bodyLines: [
         `Proyecto: ${limpiar(r.nombreProyecto)}`,
         `Lo que sigue: ${titulo}${motivo ? ` (${motivo.toLowerCase()})` : ''}${seguimiento ? `. Volver a escribirle el ${fechaLarga(seguimiento)}` : ''}`,
+        ...(posibleFondo(r) ? [`Posible Fondo Emprender: ${r.perfilFondo}. Negocio registrado: ${r.registroNegocio}`] : []),
         `WhatsApp: ${limpiar(r.whatsapp)}`,
         `Mensaje sugerido: «${limpiar(mensaje)}»`,
         'No se envía solo: el botón abre WhatsApp con el mensaje escrito y tú lo mandas.',

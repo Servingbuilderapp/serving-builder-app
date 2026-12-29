@@ -7,10 +7,12 @@ import {
   COLOMBIA,
   DIAS_SEGUIMIENTO,
   RESPUESTAS_VACIAS,
+  SIN_RESPONDER,
   VERSION_CITA,
   faltantes,
   fechaEnDias,
   minimoInversion,
+  preguntaFondo,
   siguientePaso,
   tieneCita,
   type CampoCita,
@@ -28,9 +30,12 @@ export async function POST(req: Request) {
       if (typeof cuerpo[campo] === 'string') r[campo] = (cuerpo[campo] as string).trim().slice(0, MAXIMO_LETRAS)
     }
     // Quien tenía la página abierta antes de que existieran estas preguntas no pierde su diagnóstico.
-    if (cuerpo.decision === undefined) r.decision = 'Sin responder'
+    if (cuerpo.decision === undefined) r.decision = SIN_RESPONDER
     const conPais = cuerpo.pais !== undefined
-    if (!conPais) r.pais = 'Sin responder'
+    if (!conPais) r.pais = SIN_RESPONDER
+    if (cuerpo.perfilFondo === undefined) r.perfilFondo = r.registroNegocio = SIN_RESPONDER
+    // Si cambió de país o de perfil a mitad de camino, esas dos respuestas ya no aplican.
+    if (!preguntaFondo(r)) r.perfilFondo = r.registroNegocio = ''
     if ([1, 2, 3, 4].some((paso) => faltantes(paso, r).length > 0)) {
       return NextResponse.json({ error: 'Faltan respuestas por completar.' }, { status: 400 })
     }

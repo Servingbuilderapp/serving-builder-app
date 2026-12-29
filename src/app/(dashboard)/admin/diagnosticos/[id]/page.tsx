@@ -7,7 +7,7 @@ import { EnlaceClienteAdmin } from '@/components/diagnostico/EnlaceClienteAdmin'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { esEquipoServing } from '@/lib/guardiaEquipo'
 import { ResultadoDiagnosticoVista } from '@/components/diagnostico/ResultadoDiagnosticoVista'
-import { BUCKET_DOCUMENTOS, ETIQUETAS, ETIQUETA_PASO, VERSION_CITA, carpetaDocumentos, fechaLarga, pasoGuardado } from '@/lib/diagnosticoCita'
+import { BUCKET_DOCUMENTOS, ENLACE_FONDO_EMPRENDER, ETIQUETAS, ETIQUETA_PASO, VERSION_CITA, carpetaDocumentos, fechaLarga, pasoGuardado, posibleFondo } from '@/lib/diagnosticoCita'
 import type { DiagnosticoResultadoV2 } from '@/app/api/diagnostico-v2/route'
 
 export const dynamic = 'force-dynamic'
@@ -66,6 +66,7 @@ export default async function AdminDiagnosticoDetallePage({
     ['Fecha para escribirle', f.seguimiento ? `${fechaLarga(f.seguimiento)}${f.seguimientoElegido ? ' (la escogió)' : ''}` : undefined],
     ['Llegó por', f.aliado],
     ['Enlace para contratar, al terminar la cita', esCita ? `${origen}/contratar?cita=1` : undefined],
+    ['Posible Fondo Emprender, enlace con sus condiciones', esCita && posibleFondo(f) ? `${origen}${ENLACE_FONDO_EMPRENDER}` : undefined],
   ]
 
   return (

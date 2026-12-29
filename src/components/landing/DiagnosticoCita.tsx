@@ -12,6 +12,7 @@ import {
   COLOMBIA,
   DECIDE_SOLO,
   DECISIONES,
+  ENLACE_FONDO_EMPRENDER,
   EQUIPOS,
   EXTENSIONES_DOCUMENTO,
   FRENOS,
@@ -19,6 +20,8 @@ import {
   MAXIMO_DOCUMENTO_MB,
   PAISES,
   PERFILES,
+  PERFILES_FONDO,
+  REGISTROS_NEGOCIO,
   RESPUESTAS_VACIAS,
   SITUACIONES,
   URGENCIAS,
@@ -27,6 +30,8 @@ import {
   fechaEnDias,
   fechaLarga,
   minimoInversion,
+  posibleFondo,
+  preguntaFondo,
   tieneCita,
   type CampoCita,
   type RespuestasCita,
@@ -167,6 +172,12 @@ export function DiagnosticoCita() {
                 {r.perfil && r.perfil !== PERFILES[0]
                   ? opciones('equipo', '¿Cuántas personas trabajan en tu empresa u organización?', EQUIPOS)
                   : null}
+                {preguntaFondo(r) ? (
+                  <>
+                    {opciones('perfilFondo', '¿Cuál de estas opciones te describe mejor?', PERFILES_FONDO, 'Hay fondos en Colombia que lo tienen en cuenta.')}
+                    {opciones('registroNegocio', '¿Tu negocio ya está registrado en la Cámara de Comercio?', REGISTROS_NEGOCIO)}
+                  </>
+                ) : null}
                 {opciones('situacionCritica', 'En los últimos 3 meses, ¿viviste una situación crítica que afectara tu proyecto o tu negocio?', SITUACIONES)}
                 {r.situacionCritica && r.situacionCritica !== 'No'
                   ? texto('situacionDetalle', 'Cuéntanos brevemente qué pasó', { filas: 3 })
@@ -483,6 +494,58 @@ function OtraForma() {
   )
 }
 
+/** Lo que ya ofrecía el servicio en el website anterior (locales, w.escalera.fondoemprender). */
+const INCLUYE_FONDO = [
+  'Capacitación previa de Serving',
+  'Formulación completa de tu plan de negocio',
+  'Acompañamiento en la postulación',
+  'Preparación para tu pitch',
+]
+
+/**
+ * Dijo que hoy no tiene el mínimo, pero podría ir a Fondo Emprender. Lleva a la página que ya existe
+ * para contratarlo. La Ruta Emprendedora es gratis y del SENA: Serving no la reemplaza ni la cobra.
+ */
+function CaminoFondo({ respuestas }: { respuestas: RespuestasCita }) {
+  const aliado = leerAliado()
+  const mensaje = `Hola, soy ${respuestas.nombre}. Hice mi diagnóstico del proyecto «${respuestas.nombreProyecto}» y quiero saber si puedo ir a Fondo Emprender.`
+  return (
+    <section className="mt-8 rounded-2xl border-2 border-[#B08D57] bg-white p-6 shadow-sm md:p-8">
+      <h2 className="text-balance text-2xl font-extrabold leading-snug">Tu proyecto podría ir a Fondo Emprender</h2>
+      <p className="mt-3 text-lg leading-relaxed">
+        Es un fondo del SENA que da capital para empezar o fortalecer un negocio. Nosotros te preparamos para postular:
+      </p>
+      <ul className="mt-3 space-y-2 text-lg">
+        {INCLUYE_FONDO.map((x) => (
+          <li key={x} className="flex gap-3">
+            <Check aria-hidden className="mt-1 h-5 w-5 shrink-0 text-[#1F6B45]" />
+            {x}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-lg leading-relaxed">
+        Aparte, debes hacer la Ruta Emprendedora: es gratis y la hace el SENA. Los requisitos y la aprobación los define el Fondo.
+      </p>
+      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <a
+          href={`https://wa.me/${WHATSAPP_SERVING}?text=${encodeURIComponent(mensaje)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${BOTON} !from-[#D8B67E] !to-[#B08D57] !text-[#0E2B3B]`}
+        >
+          Preguntar si puedo aplicar
+        </a>
+        <Link
+          href={`${ENLACE_FONDO_EMPRENDER}${aliado ? `&aliado=${encodeURIComponent(aliado)}` : ''}`}
+          className="py-2 text-lg font-bold underline decoration-[#B08D57] decoration-2 underline-offset-4"
+        >
+          Ver las condiciones
+        </Link>
+      </div>
+    </section>
+  )
+}
+
 /** Hoy no va a la cita. Cada motivo tiene su propio siguiente paso. */
 export function CierreSinCita({ paso, codigo, respuestas }: { paso: SiguientePaso; codigo: string; respuestas: RespuestasCita }) {
   return (
@@ -491,6 +554,7 @@ export function CierreSinCita({ paso, codigo, respuestas }: { paso: SiguientePas
         Gracias, {respuestas.nombre.trim().split(/\s+/)[0]}. {paso === 'momento' ? 'Seguimos cuando estés listo' : 'Esto es para ti'}
       </h1>
       {paso === 'momento' ? <EscogerFecha codigo={codigo} /> : null}
+      {paso === 'dinero' && posibleFondo(respuestas) ? <CaminoFondo respuestas={respuestas} /> : null}
       <Regalo />
       {paso === 'dinero' ? <OtraForma /> : null}
       <p className="mt-8 text-lg">Cuando estés listo para estructurarlo con nosotros, aquí te esperamos.</p>

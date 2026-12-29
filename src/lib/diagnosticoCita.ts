@@ -27,6 +27,22 @@ export const minimoInversion = (pais: string) => (pais === COLOMBIA ? '$8 millon
 
 export const PERFILES = ['Emprendedor', 'Empresa', 'Fundación u otra organización']
 export const EQUIPOS = ['Solo yo', '2 a 10', '11 a 50', '51 a 200', 'Más de 200']
+/**
+ * Fondo Emprender (29 dic 2026): dos preguntas que solo salen en Colombia, a emprendedores y empresas
+ * pequeñas. Sirven para mostrar un camino posible, nunca para decirle a alguien que cumple los requisitos.
+ */
+const SIN_PERFIL_FONDO = 'Ninguna de estas'
+export const PERFILES_FONDO = [
+  'Aprendiz o egresado del SENA',
+  'Estudiante de últimos semestres',
+  'Técnico, tecnólogo o profesional',
+  'Campesino o economía popular',
+  SIN_PERFIL_FONDO,
+]
+export const REGISTROS_NEGOCIO = ['Todavía no', 'Sí, hace menos de 1 año', 'Sí, hace 1 año o más']
+export const SIN_RESPONDER = 'Sin responder'
+export const ENLACE_FONDO_EMPRENDER = '/contratar?plan=fondo_emprender'
+
 export const SITUACIONES = [
   'No',
   'Desastre natural, como terremoto o inundación',
@@ -55,6 +71,8 @@ export const RESPUESTAS_VACIAS = {
   ciudadPais: '',
   perfil: '',
   equipo: '',
+  perfilFondo: '',
+  registroNegocio: '',
   situacionCritica: '',
   situacionDetalle: '',
   freno: '',
@@ -83,6 +101,19 @@ export const RESPUESTAS_VACIAS = {
 export type RespuestasCita = typeof RESPUESTAS_VACIAS
 export type CampoCita = keyof RespuestasCita
 
+type DatosFondo = { pais?: string; perfil?: string; equipo?: string; perfilFondo?: string }
+
+/** A quién se le hacen las dos preguntas de Fondo Emprender. */
+export function preguntaFondo(r: DatosFondo): boolean {
+  if (r.pais !== COLOMBIA) return false
+  if (r.perfil === PERFILES[0]) return true
+  return r.perfil === PERFILES[1] && EQUIPOS.slice(0, 3).includes(r.equipo || '')
+}
+
+/** Vale la pena mostrarle Fondo Emprender. Es solo «posible»: los requisitos los revisa el SENA. */
+export const posibleFondo = (r: DatosFondo) =>
+  preguntaFondo(r) && PERFILES_FONDO.includes(r.perfilFondo || '') && r.perfilFondo !== SIN_PERFIL_FONDO
+
 /** Campos sin los cuales no se puede pasar al siguiente paso. */
 export function faltantes(paso: number, r: RespuestasCita): CampoCita[] {
   const porPaso: Record<number, CampoCita[]> = {
@@ -93,6 +124,7 @@ export function faltantes(paso: number, r: RespuestasCita): CampoCita[] {
   }
   const lista = [...(porPaso[paso] || [])]
   if (paso === 1 && r.perfil && r.perfil !== PERFILES[0]) lista.push('equipo')
+  if (paso === 1 && preguntaFondo(r)) lista.push('perfilFondo', 'registroNegocio')
   if (paso === 1 && r.situacionCritica && r.situacionCritica !== 'No') lista.push('situacionDetalle')
   if (paso === 2 && r.freno === 'Otro') lista.push('frenoDetalle')
   const vacios = lista.filter((c) => !r[c].trim())
@@ -147,6 +179,8 @@ export const fechaLarga = (fecha: string) =>
 export const ETIQUETAS: [CampoCita, string][] = [
   ['perfil', 'Quién presenta el proyecto'],
   ['equipo', 'Personas que trabajan'],
+  ['perfilFondo', 'Para Fondo Emprender: cómo se describe'],
+  ['registroNegocio', 'Para Fondo Emprender: negocio registrado'],
   ['situacionCritica', 'Situación crítica en los últimos 3 meses'],
   ['situacionDetalle', 'Qué pasó'],
   ['freno', 'Lo que más le frena'],
