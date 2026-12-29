@@ -14,7 +14,7 @@ export function AvalEmprendedorButtons({ proyectoId }: { proyectoId: string }) {
       const d = await res.json()
       if (!res.ok) throw new Error(d.error || 'Error')
       if (!d.archivos || d.archivos.length === 0) {
-        alert('El cliente todavía no ha subido pruebas.')
+        alert('El cliente no ha subido pruebas. En el Plan Impulso ($6M) puede no tener matrícula ni RUT: basta con su declaración, que ya firmó.')
         return
       }
       d.archivos.forEach((a: { url: string }) => window.open(a.url, '_blank', 'noopener'))

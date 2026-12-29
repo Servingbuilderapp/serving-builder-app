@@ -32,12 +32,13 @@ export function comisionConAliado(comisionDelPlan: number, porcentajeAliado?: nu
 }
 
 export const DECLARACION_IMPULSO =
-  'Declaro que soy un emprendedor que está empezando y que la información que entrego es verdadera. Entiendo que Serving revisa esta solicitud y puede no aprobarla.'
+  'Declaro que soy un emprendedor que está empezando, que todavía no tengo empresa registrada o que la registré hace menos de 1 año, y que la información que entrego es verdadera. Entiendo que Serving revisa esta solicitud y puede no aprobarla.'
 
-/** Quien todavía no se registra también está empezando: para eso está la segunda opción. */
+/** Quien no se ha registrado sube el RUT; si no lo tiene, basta la declaración que ya firmó (Gonzalo, 29 dic 2026). */
 export const PRUEBAS_IMPULSO = [
   'Si ya registraste tu negocio: el certificado de matrícula mercantil, con menos de 1 año.',
-  'Si todavía no lo registras: tu RUT, que se descarga gratis de la DIAN.',
+  'Si todavía no lo registras: tu RUT.',
+  'Si no lo has registrado y tampoco tienes RUT: no subas nada. Basta con la declaración que ya aceptaste.',
 ]
 
 export const INCLUYE_IMPULSO = [
@@ -64,8 +65,9 @@ duración y forma de pago) y en la Cláusula 11 (comisión de éxito general)
 
 1. Quién puede contratarlo: emprendedores que están empezando, con matrícula
    mercantil de menos de un (1) año o sin matrícula todavía. El cliente declara
-   que cumple este perfil y entrega una prueba, que se usa solo para decidir
-   esta solicitud y después se borra. SERVING puede no aprobarla; mientras no
+   que cumple este perfil. Si tiene matrícula, entrega el certificado; si no la
+   tiene, entrega su RUT; y si tampoco tiene RUT, basta con su declaración. Los
+   documentos se usan solo para decidir esta solicitud y después se borran. SERVING puede no aprobarla; mientras no
    sea aprobada no hay pago ni servicio en marcha.
 
 2. Alcance: formulación técnica del proyecto y un (1) mes de búsqueda, encaje

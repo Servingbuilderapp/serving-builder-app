@@ -65,7 +65,7 @@ export async function calcularSiguientePaso(vista: ProyectoVisto): Promise<Sigui
   if (estado === 'pendiente_aval') {
     return {
       titulo: 'Estamos revisando tu solicitud',
-      texto: 'Serving revisa que tu proyecto entre en este plan. Si te falta subir tu prueba, hazlo en tu panel, en Inicio. Apenas la aprobemos, te avisamos aquí.',
+      texto: 'Serving revisa que tu proyecto entre en este plan. Si tienes una prueba por subir, hazlo en tu panel, en Inicio. Apenas la aprobemos, te avisamos aquí.',
       accion: null,
     }
   }

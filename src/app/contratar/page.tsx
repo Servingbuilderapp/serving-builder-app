@@ -561,7 +561,7 @@ function ContratarContent() {
                 <div className="p-5 rounded-2xl bg-amber-50 border border-amber-300 space-y-3">
                   <h4 className="text-lg font-extrabold text-amber-900">Este plan es para emprendedores que están empezando</h4>
                   <p className="text-base text-amber-900">
-                    Al terminar de firmar te pedimos una prueba sencilla. La revisamos antes de habilitar el pago.
+                    Al terminar de firmar te pedimos la matrícula de tu negocio o tu RUT. Si no tienes ninguno, basta con esta declaración. Revisamos tu solicitud antes de habilitar el pago.
                   </p>
                   <label className="flex items-start gap-3 cursor-pointer">
                     <input
