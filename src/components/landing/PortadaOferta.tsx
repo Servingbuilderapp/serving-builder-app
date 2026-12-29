@@ -16,16 +16,12 @@ const RELIEVE_BOTON =
   'shadow-lg shadow-black/30 hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 active:shadow-md transition-all duration-200'
 
 const FICHA = [
-  ['Problema', 'Las familias de la vereda pierden parte de su cosecha por falta de energía para conservarla.'],
-  ['Objetivo general', 'Instalar un centro de acopio con refrigeración solar para 60 familias.'],
-  ['Presupuesto', 'Detallado por actividad, para 12 meses.'],
+  ['Problema', 'Cosechas que se pierden por falta de energía.'],
+  ['Objetivo', 'Refrigeración solar para 60 familias.'],
+  ['Presupuesto', 'Por actividad, para 12 meses.'],
 ]
 
-const CONVOCATORIAS = [
-  ['Energía para comunidades rurales', 'Cooperación internacional'],
-  ['Innovación en el campo', 'Fondo público'],
-  ['Alimentación sostenible', 'Fundación privada'],
-]
+const CONVOCATORIAS = ['Energía para comunidades rurales', 'Innovación en el campo']
 
 const PASOS = [
   ['Haces tu diagnóstico', 'Nos cuentas qué te está frenando y lo esencial de tu proyecto.'],
@@ -45,34 +41,32 @@ function BotonDiagnostico() {
   )
 }
 
-/** Muestra de lo que la persona ve en la cita. Es un ejemplo y así lo dice. */
+/** Muestra pequeña de lo que la persona ve en la cita: acompaña a la oferta, no compite con ella. */
 function EjemploCita() {
   return (
-    <figure className="mx-auto w-full max-w-md lg:max-w-none">
-      <div className="rounded-2xl bg-[#FBF5EE] p-6 text-[#12394D] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)] md:p-7">
-        <p className="text-sm font-semibold text-[#7A5A2E]">Tu proyecto estructurado</p>
-        <p className="mt-1 text-xl font-extrabold leading-snug">Centro de acopio solar</p>
-        <dl className="mt-4 space-y-3">
-          {FICHA.map(([titulo, texto]) => (
-            <div key={titulo}>
-              <dt className="text-sm font-bold">{titulo}</dt>
-              <dd className="text-[15px] leading-snug text-[#12394D]/85">{texto}</dd>
-            </div>
-          ))}
-        </dl>
+    <figure className="w-full max-w-sm lg:max-w-none">
+      <figcaption className="mb-2 text-sm text-[#F3E7DC]/80">Ejemplo de lo que verás en tu cita</figcaption>
+      <div className="overflow-hidden rounded-xl bg-[#FBF5EE] text-[#12394D] shadow-[0_20px_40px_-18px_rgba(0,0,0,0.6)]">
+        <div className="p-4">
+          <p className="text-base font-extrabold leading-snug">Centro de acopio solar</p>
+          <dl className="mt-2 space-y-1.5 text-sm leading-snug">
+            {FICHA.map(([titulo, texto]) => (
+              <div key={titulo}>
+                <dt className="inline font-bold">{titulo}: </dt>
+                <dd className="inline">{texto}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div className="bg-[#1E5A7A] px-4 py-3 text-sm leading-snug text-[#F3E7DC]">
+          <p className="font-semibold text-[#E3C795]">Convocatorias abiertas para ti</p>
+          <ul className="mt-1 space-y-1">
+            {CONVOCATORIAS.map((nombre) => (
+              <li key={nombre}>{nombre}</li>
+            ))}
+          </ul>
+        </div>
       </div>
-      <div className="relative -mt-3 ml-5 rounded-2xl border border-[#C9A46B]/50 bg-[#1E5A7A] p-5 shadow-[0_24px_48px_-18px_rgba(0,0,0,0.65)] sm:ml-10">
-        <p className="text-sm font-semibold text-[#E3C795]">Convocatorias abiertas para ti</p>
-        <ul className="mt-2 divide-y divide-[#F3E7DC]/15">
-          {CONVOCATORIAS.map(([nombre, tipo]) => (
-            <li key={nombre} className="py-2">
-              <span className="block text-[15px] font-bold leading-snug">{nombre}</span>
-              <span className="text-sm text-[#F3E7DC]/80">{tipo}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <figcaption className="mt-3 text-right text-sm text-[#F3E7DC]/75">Ejemplo de lo que verás en tu cita</figcaption>
     </figure>
   )
 }
@@ -83,7 +77,7 @@ export function PortadaOferta() {
   return (
     <>
       <section id="inicio" className="relative overflow-hidden bg-gradient-to-br from-[#0E2B3B] via-[#153F55] to-[#1A4D68]">
-        <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-5 py-12 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:px-8 lg:py-20">
+        <div className="mx-auto grid max-w-[1200px] items-center gap-10 px-5 py-10 lg:grid-cols-[1fr_300px] lg:gap-14 lg:px-8 lg:py-14 xl:gap-20">
           <div>
             <h1 className="text-balance font-extrabold tracking-tight">
               <span className="block text-5xl leading-none text-[#E3C795] md:text-6xl">Trae tu idea.</span>
