@@ -13,6 +13,7 @@ import { useTranslation } from '@/hooks/useTranslation'
 import { BotonPagoBold } from '@/components/pagos/BotonPagoBold'
 import { AcompanamientoPostGane } from '@/components/estructuracion/AcompanamientoPostGane'
 import { ElegirPlan, ValorPlan } from '@/components/landing/PlanesOferta'
+import { PrimeroDiagnostico, usePuertaPlanes } from '@/components/landing/PrimeroDiagnostico'
 import { compromisoOferta, contratoDeOferta, PLANES_SERVING, planServing, resumenOferta } from '@/lib/ofertaServing'
 import { ResumenContrato } from '@/components/landing/ResumenContrato'
 import { SubirDocumentoAlFirmar } from '@/components/estructuracion/SubirDocumentoAlFirmar'
@@ -129,6 +130,9 @@ function ContratarContent() {
   // Un plan que no existe en la dirección también lleva a la lista, nunca a un plan por defecto.
   const planOferta = planServing(planSlug)
   const debeElegirPlan = !planOferta && !Object.hasOwn(PLANES, planSlug) && planSlug !== 'fondo_emprender' && planSlug !== PLAN_VISTA_PREVIA
+  // Los planes de la cita no se abren en frío: primero el diagnóstico.
+  const conPuerta = debeElegirPlan || planOferta !== null
+  const puerta = usePuertaPlanes(conPuerta, searchParams.has('cita'))
   const esEmprendedor = planSlug === PLAN_EMPRENDEDOR
   const esImpulso = planSlug === PLAN_IMPULSO
   const esReconstruir = planSlug === PLAN_RECONSTRUIR
@@ -316,6 +320,8 @@ function ContratarContent() {
     window.scrollTo({ top: 0 })
   }
 
+  if (conPuerta && puerta.estado === 'revisando') return <div className="min-h-screen bg-[#F3E7DC]" />
+  if (conPuerta && puerta.estado === 'cerrada') return <PrimeroDiagnostico aliado={(searchParams.get('aliado') || '').slice(0, 40)} onYaTuveCita={puerta.abrir} />
   if (debeElegirPlan) return <ElegirPlan onElegir={elegirPlan} />
 
   return (

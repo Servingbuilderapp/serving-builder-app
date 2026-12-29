@@ -187,7 +187,7 @@ export async function GET(req: NextRequest) {
                   'Este aviso no amplía el plazo.',
                 ],
                 ctaText: 'Elegir mi plan',
-                ctaUrl: `${origen}/contratar`,
+                ctaUrl: `${origen}/contratar?cita=1`,
               }),
             })
             if (envio.success) {

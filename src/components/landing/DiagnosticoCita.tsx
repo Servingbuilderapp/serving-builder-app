@@ -474,7 +474,7 @@ function OtraForma() {
       </p>
       <p className="mt-3 text-lg">
         ¿Quieres que lo escribamos nosotros?{' '}
-        <Link href="/contratar?plan=vista_previa" className="font-bold underline decoration-[#B08D57] decoration-2 underline-offset-4">
+        <Link href="/estructuracion-minima" className="font-bold underline decoration-[#B08D57] decoration-2 underline-offset-4">
           Mira la estructuración mínima viable
         </Link>{' '}
         (unas 30 páginas con lo esencial, que se quedan contigo).

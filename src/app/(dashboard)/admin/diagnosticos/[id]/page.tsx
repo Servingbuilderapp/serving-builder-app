@@ -65,6 +65,7 @@ export default async function AdminDiagnosticoDetallePage({
     ['Siguiente paso', esCita ? [ETIQUETA_PASO[pasoGuardado(f)].titulo, ETIQUETA_PASO[pasoGuardado(f)].motivo].filter(Boolean).join('. ') : undefined],
     ['Fecha para escribirle', f.seguimiento ? `${fechaLarga(f.seguimiento)}${f.seguimientoElegido ? ' (la escogió)' : ''}` : undefined],
     ['Llegó por', f.aliado],
+    ['Enlace para contratar, al terminar la cita', esCita ? `${origen}/contratar?cita=1` : undefined],
   ]
 
   return (

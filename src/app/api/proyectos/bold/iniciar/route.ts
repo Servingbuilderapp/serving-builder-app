@@ -62,7 +62,7 @@ export async function POST(req: Request) {
         amount: montoVp,
         currency: enPesos ? 'COP' : 'USD',
         description: `${esMinima(proyecto.firma_digital) ? NOMBRE_MINIMA : 'Ver mi proyecto estructurado'} — ${(proyecto.nombre_iniciativa || 'Proyecto').slice(0, 80)}`,
-        redirectionUrl: `${origenVp}/dashboard?pago=en_proceso`,
+        redirectionUrl: `${origenVp}/gracias?de=${esMinima(proyecto.firma_digital) ? 'minima' : 'plan'}`,
       })
       await supabaseAdmin
         .from('proyectos_clientes_serving')
@@ -88,7 +88,7 @@ export async function POST(req: Request) {
         amount: Math.round(Number(montoUsd)),
         currency: 'USD',
         description: `Pago total — ${(proyecto.nombre_iniciativa || 'Estructuración').slice(0, 90)}`,
-        redirectionUrl: `${origenUsd}/contratar?pago=en_proceso`,
+        redirectionUrl: `${origenUsd}/gracias?de=plan`,
       })
       await supabaseAdmin.from('proyectos_clientes_serving').update({ bold_order_id: botonUsd.orderId }).eq('id', proyecto.id)
       return NextResponse.json(botonUsd)
@@ -129,7 +129,7 @@ export async function POST(req: Request) {
       amount: montoACobrar,
       currency: 'COP',
       description: `${pagaTodo ? 'Pago total' : 'Anticipo'} — ${(proyecto.nombre_iniciativa || 'Estructuración').slice(0, 90)}`,
-      redirectionUrl: `${origin}/contratar?pago=en_proceso`,
+      redirectionUrl: `${origin}/gracias?de=plan`,
     })
 
     // Se guarda para poder relacionar el webhook con este proyecto.
