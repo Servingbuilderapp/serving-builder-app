@@ -9,6 +9,9 @@ import { SieteCosasClave } from '@/components/panel/SieteCosasClave'
 import { TarjetaGanado } from '@/components/panel/TarjetaGanado'
 import { GuiaDelPanel } from '@/components/panel/GuiaDelPanel'
 import { TarjetaSegundaMitad } from '@/components/panel/TarjetaSegundaMitad'
+import { TarjetaAmpliarPlan } from '@/components/panel/TarjetaAmpliarPlan'
+import { TarjetaPlanConPrueba } from '@/components/panel/TarjetaPlanConPrueba'
+import { opcionesAmpliar } from '@/lib/ampliarPlan'
 import { TarjetaVistaPrevia } from '@/components/panel/TarjetaVistaPrevia'
 import { PLAN_VISTA_PREVIA } from '@/lib/vistaPrevia'
 import { ResumenProyecto, type DatosResumen, type EstadoSemaforo, type EstadoEtapa } from '@/components/panel/ResumenProyecto'
@@ -470,6 +473,14 @@ export default async function PaginaResumen({
         />
       )}
       <TarjetaSegundaMitad proyecto={proyecto} pagoEnCamino={pago === 'en_proceso'} soloLectura={verComoEquipo} />
+      <TarjetaPlanConPrueba proyecto={proyecto} soloLectura={verComoEquipo} />
+      <TarjetaAmpliarPlan
+        proyectoId={String(proyecto.id)}
+        planActual={String(proyecto.plan_pago)}
+        opciones={opcionesAmpliar(proyecto)}
+        pagoEnCamino={pago === 'ampliacion'}
+        soloLectura={verComoEquipo}
+      />
       <TarjetaGanado vista={vista} />
       <SieteCosasClave vista={vista} />
       <ResumenProyecto datos={datos} />

@@ -20,8 +20,8 @@ export const TEXTO_CLAUSULA_VISTA_PREVIA = `Si usted pide ver su proyecto estruc
   b) Lo que no incluye: no se postula a ninguna convocatoria y los documentos
      completos no se entregan. Para seguir, usted elige y paga un plan.
 
-  c) Abono al plan: si contrata la Estructuración Élite, la Estructuración
-     Estratégica o el plan de un mes que SERVING le ofrezca directamente, dentro de los ${DIAS_PARA_ABONAR} días calendario siguientes
+  c) Abono al plan: si contrata la estructuración completa (para 1, 2 o 4
+     convocatorias, Estratégica, Élite o VIP) o el plan de un mes que SERVING le ofrezca directamente, dentro de los ${DIAS_PARA_ABONAR} días calendario siguientes
      a que su proyecto quede estructurado, los US$${PRECIO_VISTA_PREVIA_USD} se descuentan del
      valor del plan. Pasado ese plazo, o en otros planes, no se descuentan. Este
      valor no se devuelve en dinero.

@@ -7,6 +7,7 @@ import { PLAN_EMPRENDEDOR } from '@/lib/planEmprendedor'
 import { PLAN_IMPULSO } from '@/lib/planImpulso'
 import { PLAN_RECONSTRUIR } from '@/lib/planReconstruir'
 import { PLAN_VISTA_PREVIA, PRECIO_VISTA_PREVIA_USD } from '@/lib/vistaPrevia'
+import { tieneBono } from '@/lib/ofertaServing'
 import { ordenBold } from '@/lib/ordenBold'
 import { obtenerTasa, precioColombia } from '@/lib/tasaCambio'
 
@@ -71,7 +72,7 @@ export async function POST(req: Request) {
       return NextResponse.json(botonVp)
     }
 
-    // Si ya pagó los US$97 y contrata Élite, Estratégica o Impulso dentro de los 7 días,
+    // Si ya pagó los US$97 y contrata un plan con abono dentro de los 7 días,
     // se le descuentan (ver /api/proyectos/crear, que marca vista_previa_abono_aplicado).
     const abonoUsd = proyecto.vista_previa_abono_aplicado === true ? PRECIO_VISTA_PREVIA_USD : 0
 
@@ -106,6 +107,7 @@ export async function POST(req: Request) {
     // Los planes Emprendedor, Impulso y Reconstruir siempre se pagan completos (un solo pago, con IVA).
     const pagaTodo =
       pagoCompleto === true ||
+      tieneBono(proyecto.firma_digital) ||
       proyecto.plan_pago === PLAN_EMPRENDEDOR ||
       proyecto.plan_pago === PLAN_IMPULSO ||
       proyecto.plan_pago === PLAN_RECONSTRUIR

@@ -1,8 +1,8 @@
 'use client'
 
 import React from 'react'
-import { ArrowRight, Check } from 'lucide-react'
-import { FORMAS_DE_PAGO, PLANES_SERVING, PLAN_VIP, type PlanServing } from '@/lib/ofertaServing'
+import { ArrowRight, Check, Gift } from 'lucide-react'
+import { FORMAS_DE_PAGO, PLANES_SERVING, PLAN_VIP, TEXTO_BONO, type PlanServing } from '@/lib/ofertaServing'
 import { COBRO_EXTERIOR, desglosarPrecio } from '@/lib/mediosDePago'
 import { ESCALA_EXITO_GENERAL } from '@/lib/comisionExito'
 
@@ -23,8 +23,21 @@ function Lista({ lineas, claro = false }: { lineas: readonly string[]; claro?: b
   )
 }
 
+/** Solo se ve el día de la cita. */
+function BonoDeHoy({ className = '' }: { className?: string }) {
+  return (
+    <div className={`flex gap-4 rounded-2xl border-2 border-[#B08D57] bg-[#FBF5EE] p-5 text-[#12394D] ${className}`}>
+      <Gift aria-hidden className="mt-0.5 h-7 w-7 shrink-0 text-[#8A6636]" />
+      <div>
+        <p className="text-lg font-extrabold">Si pagas el 100 % hoy, te llevas un bono</p>
+        <p className="mt-1 text-base">{TEXTO_BONO}. Es solo para hoy, el día de tu cita.</p>
+      </div>
+    </div>
+  )
+}
+
 /** Lista de planes, sin valores (regla del dueño). El valor se ve al escoger uno. */
-export function ElegirPlan({ onElegir }: { onElegir: (slug: string) => void }) {
+export function ElegirPlan({ onElegir, bono = false }: { onElegir: (slug: string) => void; bono?: boolean }) {
   const de = (grupo: PlanServing['grupo']) => Object.entries(PLANES_SERVING).filter(([, p]) => p.grupo === grupo)
   const vip = PLANES_SERVING[PLAN_VIP]
 
@@ -35,6 +48,7 @@ export function ElegirPlan({ onElegir }: { onElegir: (slug: string) => void }) {
         <p className="mt-3 max-w-2xl text-lg">
           Escoge el plan que vimos en tu cita. Al abrirlo ves su valor, cómo lo pagas y tu contrato.
         </p>
+        {bono ? <BonoDeHoy className="mt-6 max-w-2xl" /> : null}
 
         <section className="mt-10 rounded-2xl border border-[#B08D57]/50 bg-[#FBF5EE] p-6 shadow-[0_12px_30px_-16px_rgba(11,42,74,0.35)] md:p-8">
           <h2 className="text-2xl font-extrabold">Estructuración</h2>
@@ -113,6 +127,7 @@ export function ValorPlan({
   formaPago,
   onFormaPago,
   comisionAliado,
+  bono = false,
 }: {
   slug: string
   plan: PlanServing
@@ -120,6 +135,7 @@ export function ValorPlan({
   formaPago: 'dos_cuotas' | 'una_vez'
   onFormaPago: (f: 'dos_cuotas' | 'una_vez') => void
   comisionAliado?: number
+  bono?: boolean
 }) {
   const precio = desglosarPrecio(plan.montoCop)
   const usd = COBRO_EXTERIOR.precioUsdFijo[slug]
@@ -127,6 +143,7 @@ export function ValorPlan({
   return (
     <div className="space-y-6 text-[#F3E7DC]">
       <Lista lineas={plan.incluye} claro />
+      {bono ? <BonoDeHoy /> : null}
 
       {internacional ? (
         <div className="rounded-2xl bg-[#0E2B3B] p-5 text-[#F3E7DC]">
@@ -174,7 +191,7 @@ export function ValorPlan({
                         ? `Hoy pagas ${precio.totalTexto}`
                         : `Hoy pagas ${precio.anticipoConIvaTexto} y en un mes ${precio.saldoConIvaTexto}`}
                     </span>
-                    <Lista lineas={FORMAS_DE_PAGO[forma].recibe} />
+                    <Lista lineas={bono && forma === 'una_vez' ? [...FORMAS_DE_PAGO[forma].recibe, 'Bono de hoy: la presentación de tu proyecto'] : FORMAS_DE_PAGO[forma].recibe} />
                   </label>
                 )
               })}

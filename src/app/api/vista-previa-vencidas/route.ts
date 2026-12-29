@@ -120,13 +120,13 @@ export async function GET(req: NextRequest) {
                   bodyLines: minima ? [
                     `Ya puedes descargar lo esencial de ${proyecto}, en Word o PDF. El documento es tuyo.`,
                     `Guardamos una copia hasta el ${formatoFechaColombia(borrarEl)}. Descárgalo antes.`,
-                    `No es la estructuración completa. Si contratas la Estructuración Estratégica o la Élite a más tardar el ${formatoFechaColombia(abonoHasta)}, te descontamos los US$${PRECIO_VISTA_PREVIA_USD}.`,
+                    `No es la estructuración completa. Si contratas cualquiera de los planes completos a más tardar el ${formatoFechaColombia(abonoHasta)}, te descontamos los US$${PRECIO_VISTA_PREVIA_USD}.`,
                   ] : [
                     `Terminamos de estructurar ${proyecto}: árbol de problemas, cadena de valor, presupuesto y todo lo demás.`,
                     count && count > 0
                       ? `Encontramos ${count} ${count === 1 ? 'convocatoria' : 'convocatorias'} con un encaje de 60 % o más.`
                       : 'Seguimos buscando convocatorias con un encaje de 60 % o más para tu proyecto.',
-                    `Para postular, elige tu plan desde tu panel. Si contratas la Estructuración Élite, la Estructuración Estratégica o el Plan Impulso a más tardar el ${formatoFechaColombia(abonoHasta)}, te descontamos los US$${PRECIO_VISTA_PREVIA_USD} que ya pagaste.`,
+                    `Para postular, elige tu plan desde tu panel. Si contratas a más tardar el ${formatoFechaColombia(abonoHasta)}, te descontamos los US$${PRECIO_VISTA_PREVIA_USD} que ya pagaste.`,
                     `Tu proyecto se guarda hasta el ${formatoFechaColombia(borrarEl)}. Si no contratas, ese día lo borramos.`,
                   ],
                   ctaText: minima ? 'Descargar mi documento' : 'Ver mi panel',
@@ -183,7 +183,7 @@ export async function GET(req: NextRequest) {
                 title: 'Se acaba el descuento',
                 greeting: `${nombre},`,
                 bodyLines: [
-                  `Si contratas la Estructuración Élite, la Estructuración Estratégica o el Plan Impulso a más tardar el ${formatoFechaColombia(abonoHasta)}, te descontamos los US$${PRECIO_VISTA_PREVIA_USD} que pagaste${minima ? '' : ' para ver tu proyecto'}.`,
+                  `Si contratas cualquiera de los planes completos a más tardar el ${formatoFechaColombia(abonoHasta)}, te descontamos los US$${PRECIO_VISTA_PREVIA_USD} que pagaste${minima ? '' : ' para ver tu proyecto'}.`,
                   'Este aviso no amplía el plazo.',
                 ],
                 ctaText: 'Elegir mi plan',

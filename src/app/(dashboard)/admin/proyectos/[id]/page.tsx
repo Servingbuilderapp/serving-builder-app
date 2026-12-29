@@ -5,7 +5,7 @@ import { FichaProyecto, type AreaFicha } from '@/components/panel/FichaProyecto'
 import { pasosDelMotor, PASOS_POR_AREA } from '@/lib/pasosDelMotor'
 import { MODALIDADES_ESTRUCTURACION } from '@/lib/estructuracionMapping'
 import { PLAN_IMPULSO, NOMBRE_PLAN_IMPULSO } from '@/lib/planImpulso'
-import { planServing } from '@/lib/ofertaServing'
+import { planServing, tieneBono } from '@/lib/ofertaServing'
 import { PLAN_RECONSTRUIR, NOMBRE_PLAN_RECONSTRUIR } from '@/lib/planReconstruir'
 import { PLAN_VISTA_PREVIA } from '@/lib/vistaPrevia'
 
@@ -52,7 +52,7 @@ export default async function FichaProyectoPage({
   const { data: proyecto } = await supabase
     .from('proyectos_clientes_serving')
     .select(
-      'id, nombre_iniciativa, nombre_cliente, correo_cliente, estado_actual, plan_pago, created_at'
+      'id, nombre_iniciativa, nombre_cliente, correo_cliente, estado_actual, plan_pago, created_at, firma_digital'
     )
     .eq('id', id)
     .maybeSingle<{
@@ -62,6 +62,7 @@ export default async function FichaProyectoPage({
       correo_cliente: string | null
       estado_actual: string | null
       plan_pago: string | null
+      firma_digital: unknown
       created_at: string | null
     }>()
 
@@ -121,12 +122,12 @@ export default async function FichaProyectoPage({
         nombreCliente: proyecto.nombre_cliente || 'Sin nombre',
         correoCliente: proyecto.correo_cliente || 'Sin correo',
         modalidad:
-          MODALIDADES_ESTRUCTURACION.find((m) => m.id === String(proyecto.plan_pago || ''))?.nombre ||
+          (MODALIDADES_ESTRUCTURACION.find((m) => m.id === String(proyecto.plan_pago || ''))?.nombre ||
     planServing(proyecto.plan_pago)?.nombre ||
     (proyecto.plan_pago === PLAN_IMPULSO ? NOMBRE_PLAN_IMPULSO : null) ||
     (proyecto.plan_pago === PLAN_RECONSTRUIR ? NOMBRE_PLAN_RECONSTRUIR : null) ||
     (proyecto.plan_pago === PLAN_VISTA_PREVIA ? 'Vista previa pagada (US$97), sin plan todavía' : null) ||
-          'Sin modalidad registrada',
+          'Sin modalidad registrada') + (tieneBono(proyecto.firma_digital) ? '. Lleva bono: la presentación de su proyecto' : ''),
         creado: proyecto.created_at
           ? new Date(proyecto.created_at).toLocaleDateString('es-CO', {
               day: 'numeric',

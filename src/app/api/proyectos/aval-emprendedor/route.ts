@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server'
 import { esEquipoServing } from '@/lib/guardiaEquipo'
 import { createClient } from '@/lib/supabase/server'
-import { PLAN_EMPRENDEDOR, ESTADO_PENDIENTE_AVAL } from '@/lib/planEmprendedor'
-import { PLAN_RECONSTRUIR } from '@/lib/planReconstruir'
+import { ESTADO_PENDIENTE_AVAL } from '@/lib/planEmprendedor'
+import { PLANES_AVALADOS } from '@/lib/planesAvalados'
 import { borrarPruebasAval } from '@/lib/pruebasAval'
 
 /**
  * El equipo de Serving aprueba o rechaza una solicitud de un plan avalado
- * (Emprendedor o Reconstruir). Al decidir, se BORRAN las pruebas del cliente.
+ * (Impulso, Emprendedor o Reconstruir). Al decidir, se BORRAN las pruebas del cliente.
  * - aprobar  → el proyecto pasa a 'pendiente_pago' y al cliente se le habilita el pago.
  * - rechazar → el proyecto pasa a 'aval_rechazado' (no puede pagar este plan).
  */
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
       .from('proyectos_clientes_serving')
       .update({ estado_actual: decision === 'aprobar' ? 'pendiente_pago' : 'aval_rechazado' })
       .eq('id', proyectoId)
-      .in('plan_pago', [PLAN_EMPRENDEDOR, PLAN_RECONSTRUIR])
+      .in('plan_pago', PLANES_AVALADOS)
       .eq('estado_actual', ESTADO_PENDIENTE_AVAL)
       .select('id')
     if (error) throw error

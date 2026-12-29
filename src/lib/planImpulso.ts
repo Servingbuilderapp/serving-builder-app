@@ -9,7 +9,8 @@
  * - Valor: $6.000.000 + IVA, un solo pago. Es la mitad de la Estratégica.
  * - Duración: un mes. Sin mes de cortesía ni prórroga.
  * - Postulaciones: 1 por semana, con varias convocatorias.
- * - NO es avalado: no pide declaración ni prueba. Se paga como los demás.
+ * - Es para emprendedores que empiezan de cero. Pide una prueba y Serving la aprueba ANTES del pago
+ *   (dueño, 28 y 29 dic 2026), con el mismo mecanismo de los planes de $4M y $2M.
  * - Comisión de éxito: 7 % propio de este plan (decidido el 7 dic 2026), en
  *   lugar de la escala general de la Cláusula 11. Si el cliente llega con un
  *   código de aliado más bajo (Lorena, 3 %), se usa el del aliado (11 dic 2026).
@@ -29,6 +30,15 @@ export const COMISION_IMPULSO_PCT = 7
 export function comisionConAliado(comisionDelPlan: number, porcentajeAliado?: number | null): number {
   return porcentajeAliado != null ? Math.min(comisionDelPlan, porcentajeAliado) : comisionDelPlan
 }
+
+export const DECLARACION_IMPULSO =
+  'Declaro que soy un emprendedor que está empezando y que la información que entrego es verdadera. Entiendo que Serving revisa esta solicitud y puede no aprobarla.'
+
+/** Quien todavía no se registra también está empezando: para eso está la segunda opción. */
+export const PRUEBAS_IMPULSO = [
+  'Si ya registraste tu negocio: el certificado de matrícula mercantil, con menos de 1 año.',
+  'Si todavía no lo registras: tu RUT, que se descarga gratis de la DIAN.',
+]
 
 export const INCLUYE_IMPULSO = [
   'Formulación completa de tu proyecto',
@@ -52,24 +62,30 @@ reemplazan lo establecido en la Cláusula 7 (condiciones del servicio,
 duración y forma de pago) y en la Cláusula 11 (comisión de éxito general)
 únicamente para este plan:
 
-1. Alcance: formulación técnica del proyecto y un (1) mes de búsqueda, encaje
+1. Quién puede contratarlo: emprendedores que están empezando, con matrícula
+   mercantil de menos de un (1) año o sin matrícula todavía. El cliente declara
+   que cumple este perfil y entrega una prueba, que se usa solo para decidir
+   esta solicitud y después se borra. SERVING puede no aprobarla; mientras no
+   sea aprobada no hay pago ni servicio en marcha.
+
+2. Alcance: formulación técnica del proyecto y un (1) mes de búsqueda, encaje
    y acompañamiento para la postulación a convocatorias, con una (1)
    postulación por semana. Cada semana se puede postular a varias
    convocatorias que encajen con el proyecto.
 
-2. Duración: un (1) mes contado desde el pago. Este plan no tiene período
+3. Duración: un (1) mes contado desde el pago. Este plan no tiene período
    adicional de cortesía ni prórroga: al terminar el mes, el plan se cierra.
 
-3. Valor y forma de pago: $6.000.000 COP + IVA (19 %), es decir $7.140.000
-   COP en total, pagados en un solo contado.
+4. Valor y forma de pago: $6.000.000 COP + IVA (19 %), es decir $7.140.000
+   COP en total, pagados en un solo contado, una vez aprobada la solicitud.
 
-4. Comisión de éxito: en caso de que el proyecto sea aprobado y reciba
+5. Comisión de éxito: en caso de que el proyecto sea aprobado y reciba
    desembolso, el cliente reconocerá una comisión de éxito del
    ${COMISION_IMPULSO_PCT} % sobre el monto efectivamente desembolsado, exigible y pagadera
    bajo las mismas condiciones de plazo de la Cláusula 11. Si el cliente llegó
    con un código de aliado de porcentaje más bajo, se aplica ese porcentaje.
 
-5. Todo lo demás del contrato (tratamiento de datos personales, alcance y
+6. Todo lo demás del contrato (tratamiento de datos personales, alcance y
    límite de la responsabilidad, veracidad de la información) sigue igual.`
 
 /** Mismo anexo del Plan Impulso, con la comisión que de verdad le queda al cliente. */

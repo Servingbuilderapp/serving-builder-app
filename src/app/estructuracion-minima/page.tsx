@@ -34,7 +34,7 @@ const PREGUNTAS = [
   ['¿Puedo cancelar?', 'Después de confirmado el pago, el valor no se devuelve en dinero, sin afectar tus derechos como consumidor. Por eso puedes leer todo el contrato antes de pagar.'],
   [
     '¿Y si después quiero la estructuración completa?',
-    `Si contratas la Estratégica o la Élite en los ${DIAS_PARA_ABONAR} días siguientes a que tu documento quede listo, te descontamos lo que pagaste por él.`,
+    `Si contratas cualquiera de los planes que vemos en la cita en los ${DIAS_PARA_ABONAR} días siguientes a que tu documento quede listo, te descontamos lo que pagaste por él.`,
   ],
 ]
 

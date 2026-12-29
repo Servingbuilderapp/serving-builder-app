@@ -14,7 +14,8 @@ import { BotonPagoBold } from '@/components/pagos/BotonPagoBold'
 import { AcompanamientoPostGane } from '@/components/estructuracion/AcompanamientoPostGane'
 import { ElegirPlan, ValorPlan } from '@/components/landing/PlanesOferta'
 import { PrimeroDiagnostico, usePuertaPlanes } from '@/components/landing/PrimeroDiagnostico'
-import { compromisoOferta, contratoDeOferta, PLANES_SERVING, planServing, resumenOferta } from '@/lib/ofertaServing'
+import { fechaEnDias, fechaLarga } from '@/lib/diagnosticoCita'
+import { bonoVigente, compromisoOferta, contratoDeOferta, PLANES_SERVING, planServing, resumenOferta } from '@/lib/ofertaServing'
 import { ResumenContrato } from '@/components/landing/ResumenContrato'
 import { SubirDocumentoAlFirmar } from '@/components/estructuracion/SubirDocumentoAlFirmar'
 
@@ -45,6 +46,8 @@ import {
   NOMBRE_PLAN_IMPULSO,
   MONTO_IMPULSO_COP,
   INCLUYE_IMPULSO,
+  DECLARACION_IMPULSO,
+  PRUEBAS_IMPULSO,
   COMISION_IMPULSO_PCT,
   comisionConAliado,
   anexoImpulsoConComision,
@@ -139,7 +142,10 @@ function ContratarContent() {
   // Estructuración mínima viable: US$97, precio único. El documento se queda con el cliente.
   const esVistaPrevia = planSlug === PLAN_VISTA_PREVIA
   // Los planes avalados piden declaración y prueba, y Serving aprueba antes del pago.
-  const esAvalado = esEmprendedor || esReconstruir
+  const esAvalado = esEmprendedor || esReconstruir || esImpulso
+  // Bono por pagar el 100 % el mismo día: el enlace de la cita trae la fecha.
+  const [hoy] = useState(() => fechaEnDias(0))
+  const conBono = bonoVigente(searchParams.get('cita'), hoy)
   // Planes con comisión de éxito propia que no cambia con el código de aliado.
   const comisionFija = esImpulso ? COMISION_IMPULSO_PCT : esReconstruir ? COMISION_RECONSTRUIR_PCT : null
 
@@ -264,7 +270,7 @@ function ContratarContent() {
   // Comisión de éxito propia del plan elegido (Impulso, Reconstruir o Emprendedor).
   const comisionPlan = comisionFija !== null ? comisionConAliado(comisionFija, aliado?.porcentaje) : esEmprendedor ? comisionEmprendedor(aliado?.porcentaje) : null
 
-  const contratoBase = esVistaPrevia ? CONTRATO_MINIMA : planOferta ? contratoDeOferta(planOferta) : TEXTO_CONTRATO
+  const contratoBase = esVistaPrevia ? CONTRATO_MINIMA : planOferta ? contratoDeOferta(planOferta, conBono ? fechaLarga(hoy) : undefined) : TEXTO_CONTRATO
   const textoContratoFinal = aliado ? textoContratoConAliado(contratoBase, aliado.porcentaje) : contratoBase
   const puntosCompromiso = esVistaPrevia ? COMPROMISO_MINIMA : planOferta ? compromisoOferta(planOferta) : PUNTOS_COMPROMISO
   // Los planes nuevos todavía no tienen valor fijo en dólares: el cliente de otro país lo pide por WhatsApp.
@@ -293,6 +299,8 @@ function ContratarContent() {
           declaracionBajosRecursos: formData.declaracionBajosRecursos,
           autorizaDatos: formData.autorizaDatos,
           codigoAliado: aliado?.codigo || null,
+          pagoCompleto: formaPago === 'una_vez',
+          cita: searchParams.get('cita'),
         }),
       })
       const data = await res.json()
@@ -322,7 +330,7 @@ function ContratarContent() {
 
   if (conPuerta && puerta.estado === 'revisando') return <div className="min-h-screen bg-[#F3E7DC]" />
   if (conPuerta && puerta.estado === 'cerrada') return <PrimeroDiagnostico aliado={(searchParams.get('aliado') || '').slice(0, 40)} onYaTuveCita={puerta.abrir} />
-  if (debeElegirPlan) return <ElegirPlan onElegir={elegirPlan} />
+  if (debeElegirPlan) return <ElegirPlan onElegir={elegirPlan} bono={conBono} />
 
   return (
     <div className="min-h-screen bg-color-base-100 py-16 px-4">
@@ -362,6 +370,7 @@ function ContratarContent() {
               formaPago={formaPago}
               onFormaPago={setFormaPago}
               comisionAliado={aliado?.porcentaje}
+              bono={conBono}
             />
           )}
 
@@ -548,6 +557,24 @@ function ContratarContent() {
                 </div>
               )}
 
+              {esImpulso && (
+                <div className="p-5 rounded-2xl bg-amber-50 border border-amber-300 space-y-3">
+                  <h4 className="text-lg font-extrabold text-amber-900">Este plan es para emprendedores que están empezando</h4>
+                  <p className="text-base text-amber-900">
+                    Al terminar de firmar te pedimos una prueba sencilla. La revisamos antes de habilitar el pago.
+                  </p>
+                  <label className="flex items-start gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.declaracionBajosRecursos}
+                      onChange={(e) => setFormData({ ...formData, declaracionBajosRecursos: e.target.checked })}
+                      className="mt-1 h-5 w-5 shrink-0"
+                    />
+                    <span className="text-base font-bold text-amber-900">{DECLARACION_IMPULSO}</span>
+                  </label>
+                </div>
+              )}
+
               {esReconstruir && (
                 <div className="p-5 rounded-2xl bg-amber-50 border border-amber-300 space-y-3">
                   <h4 className="text-xs font-black uppercase tracking-widest text-amber-800">
@@ -574,7 +601,7 @@ function ContratarContent() {
                   <p>Pagas una sola vez y nos envías tu documento. En unos 5 días hábiles descargas el tuyo desde tu panel.</p>
                   <p>Guardamos una copia {DIAS_GUARDADO} días. Lo que descargues es tuyo para siempre.</p>
                   <p>
-                    ¿Después quieres la estructuración completa? Si contratas la Estratégica o la Élite en los {DIAS_PARA_ABONAR} días
+                    ¿Después quieres la estructuración completa? Si contratas cualquiera de los planes que vemos en la cita en los {DIAS_PARA_ABONAR} días
                     siguientes a que quede listo, te descontamos los US${PRECIO_VISTA_PREVIA_USD}.
                   </p>
                 </div>
@@ -698,8 +725,8 @@ function ContratarContent() {
                   proyectoId={proyectoId}
                   correo={formData.correoCliente}
                   passwordTemporal={passwordTemporal}
-                  titulo={esReconstruir ? 'Sube tu prueba de la crisis (basta una)' : 'Sube estos dos documentos'}
-                  lista={esReconstruir ? PRUEBAS_RECONSTRUIR : PRUEBAS_EMPRENDEDOR}
+                  titulo={esReconstruir ? 'Sube tu prueba de la crisis (basta una)' : esImpulso ? 'Muéstranos que estás empezando' : 'Sube estos dos documentos'}
+                  lista={esReconstruir ? PRUEBAS_RECONSTRUIR : esImpulso ? PRUEBAS_IMPULSO : PRUEBAS_EMPRENDEDOR}
                 />
               )}
               {proyectoId && (

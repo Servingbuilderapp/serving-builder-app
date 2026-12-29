@@ -96,7 +96,7 @@ export function TarjetaVistaPrevia({ proyectoId, estado, pagadaEn, abonoHasta, b
           <p className="border-t border-[#F3E7DC]/25 pt-4 text-base">
             Aquí tienes lo esencial, no la estructuración completa.{' '}
             {conAbono && abonoHasta
-              ? `Si contratas la Estratégica o la Élite a más tardar el ${formatoFechaColombia(abonoHasta)}, te descontamos los US$${PRECIO_VISTA_PREVIA_USD}. `
+              ? `Si contratas cualquiera de los planes completos a más tardar el ${formatoFechaColombia(abonoHasta)}, te descontamos los US$${PRECIO_VISTA_PREVIA_USD}. `
               : ''}
             <Link href="/contratar" className="font-bold underline underline-offset-4">
               Ver los planes completos

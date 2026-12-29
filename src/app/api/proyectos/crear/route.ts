@@ -3,10 +3,11 @@ import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { PLAN_EMPRENDEDOR, MONTO_EMPRENDEDOR_COP, ESTADO_PENDIENTE_AVAL, comisionEmprendedor } from '@/lib/planEmprendedor'
 import { PLAN_RECONSTRUIR, MONTO_RECONSTRUIR_COP, COMISION_RECONSTRUIR_PCT } from '@/lib/planReconstruir'
-import { PLAN_IMPULSO, COMISION_IMPULSO_PCT, comisionConAliado } from '@/lib/planImpulso'
+import { PLAN_IMPULSO, MONTO_IMPULSO_COP, COMISION_IMPULSO_PCT, comisionConAliado } from '@/lib/planImpulso'
 import { COBRO_EXTERIOR } from '@/lib/mediosDePago'
 import { buscarAliado } from '@/lib/aliados'
-import { OFERTA_CITA, planServing } from '@/lib/ofertaServing'
+import { BONO_CITA, OFERTA_CITA, bonoVigente, planServing } from '@/lib/ofertaServing'
+import { fechaEnDias } from '@/lib/diagnosticoCita'
 import { PRODUCTO_MINIMA } from '@/lib/estructuracionMinima'
 import { PLAN_VISTA_PREVIA, PRECIO_VISTA_PREVIA_USD, abonoVigente } from '@/lib/vistaPrevia'
 
@@ -43,14 +44,14 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Debes autorizar el tratamiento de tus datos personales.' }, { status: 400 })
     }
 
-    // Plan Emprendedor: es avalado. Se exige la declaración y el proyecto queda
+    // Emprendedor, Reconstruir e Impulso: son avalados. Se exige la declaración y el proyecto queda
     // en 'pendiente_aval' hasta que Serving lo apruebe. El monto lo fija el
     // servidor, no lo que mande el navegador.
     const esEmprendedor = planPago === PLAN_EMPRENDEDOR
     const esReconstruir = planPago === PLAN_RECONSTRUIR
     const esImpulso = planPago === PLAN_IMPULSO
     const esVistaPrevia = planPago === PLAN_VISTA_PREVIA
-    const esAvalado = esEmprendedor || esReconstruir
+    const esAvalado = esEmprendedor || esReconstruir || esImpulso
     // Planes de la oferta de la cita: el valor lo pone el servidor, no lo que mande el navegador.
     const planOferta = planServing(planPago)
     if (planOferta && pais !== 'colombia' && !COBRO_EXTERIOR.precioUsdFijo[planPago]) {
@@ -86,10 +87,13 @@ export async function POST(req: Request) {
       ...(comisionPlan !== null ? { porcentaje_exito_pactado: comisionPlan } : {}),
       autoriza_datos_personales: true,
       ...(planOferta ? { oferta: OFERTA_CITA } : {}),
+      // Bono de la cita: solo si escogió pagar el 100 % (desde otro país siempre es así) y es el mismo día.
+      ...(planOferta && (pais !== 'colombia' || body.pagoCompleto === true) && bonoVigente(body.cita, fechaEnDias(0)) ? { bono: BONO_CITA } : {}),
       // Compró la estructuración mínima viable: el documento se queda con el cliente.
       ...(esVistaPrevia ? { producto: PRODUCTO_MINIMA } : {}),
       ...(esEmprendedor ? { declaracion_bajos_recursos: true } : {}),
       ...(esReconstruir ? { declaracion_crisis: true } : {}),
+      ...(esImpulso ? { declaracion_emprendedor_nuevo: true } : {}),
     }
 
     // Cliente con permisos de administrador, solo para crear la cuenta de acceso
@@ -126,7 +130,7 @@ export async function POST(req: Request) {
 
     // ¿Ya pagó los US$97 para ver su proyecto estructurado? Entonces el plan que firma ahora
     // se pone sobre ESE proyecto (ya está estructurado: no se empieza de cero) y, si está
-    // dentro de los 7 días y es Élite, Estratégica o Impulso, se le descuentan los US$97.
+    // dentro de los 7 días y el plan tiene abono (PLANES_CON_ABONO), se le descuentan los US$97.
     if (!esVistaPrevia) {
       const { data: previa } = await supabaseAdmin
         .from('proyectos_clientes_serving')
@@ -155,7 +159,7 @@ export async function POST(req: Request) {
             telefono_whatsapp: whatsapp,
             ...(nombreIniciativa ? { nombre_iniciativa: nombreIniciativa } : {}),
             plan_pago: planPago,
-            monto_solicitado_cop: esEmprendedor ? MONTO_EMPRENDEDOR_COP : esReconstruir ? MONTO_RECONSTRUIR_COP : planOferta?.montoCop ?? (montoCop || null),
+            monto_solicitado_cop: esEmprendedor ? MONTO_EMPRENDEDOR_COP : esReconstruir ? MONTO_RECONSTRUIR_COP : esImpulso ? MONTO_IMPULSO_COP : planOferta?.montoCop ?? (montoCop || null),
             monto_solicitado_usd: COBRO_EXTERIOR.precioUsdFijo[planPago] ?? montoUsd ?? null,
             estado_actual: esAvalado ? ESTADO_PENDIENTE_AVAL : 'pendiente_pago',
             contrato_firmado: true,
@@ -192,6 +196,8 @@ export async function POST(req: Request) {
           ? MONTO_EMPRENDEDOR_COP
           : esReconstruir
             ? MONTO_RECONSTRUIR_COP
+            : esImpulso
+              ? MONTO_IMPULSO_COP
             : esVistaPrevia
               ? null
               : planOferta?.montoCop ?? (montoCop || null),

@@ -12,7 +12,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
  *   ve la estructuración (árbol de problemas, cadena de valor, presupuesto…) y CUÁNTAS
  *   convocatorias tienen encaje de 60 o más. NO postula: se detiene donde el cliente
  *   tendría que decidir si postula. Aquí decide si paga su plan.
- * - Los US$97 se abonan al plan SOLO en Élite ($17M), Estratégica ($12M) e Impulso ($6M),
+ * - Los US$97 se abonan en todos los planes de la cita ($8M a $27M; dueño, 29 dic 2026) y en Impulso ($6M),
  *   y solo si contrata dentro de los 7 días calendario siguientes a que su proyecto quede listo.
  *   Emprendedor ($4M) y Reconstruir ($2M) no llevan abono.
  * - Si contrata después de los 7 días, su proyecto ya está listo, pero paga el plan completo.
@@ -25,8 +25,8 @@ export const NOMBRE_VISTA_PREVIA = 'Ver mi proyecto estructurado antes de pagar'
 export const PRECIO_VISTA_PREVIA_USD = 97
 export const DIAS_PARA_ABONAR = 7
 export const DIAS_GUARDADO = 30
-/** Planes en los que se descuentan los US$97: Élite (completo), Estratégica (esencial) e Impulso. */
-export const PLANES_CON_ABONO = ['completo', 'esencial', 'impulso']
+/** Planes en los que se descuentan los US$97: los de la cita e Impulso. */
+export const PLANES_CON_ABONO = ['convocatorias_1', 'convocatorias_2', 'convocatorias_4', 'esencial', 'completo', 'vip', 'impulso']
 /** Encaje mínimo para contar una convocatoria en lo que se le muestra al cliente. */
 export const ENCAJE_MINIMO_VISTA_PREVIA = 60
 

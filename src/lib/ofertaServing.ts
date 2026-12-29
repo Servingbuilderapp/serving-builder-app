@@ -89,18 +89,42 @@ export function planServing(slug: string | null | undefined): PlanServing | null
   return slug && Object.hasOwn(PLANES_SERVING, slug) ? PLANES_SERVING[slug] : null
 }
 
-/** ¿Este proyecto se firmó con la oferta de la cita? La firma puede llegar como objeto o como texto. */
-export function firmoOfertaCita(firma: unknown): boolean {
+/** La firma puede llegar como objeto o como texto. */
+export function leerFirma(firma: unknown): Record<string, unknown> | null {
   let f = firma
   if (typeof f === 'string') {
     try {
       f = JSON.parse(f)
     } catch {
-      return false
+      return null
     }
   }
-  return !!f && typeof f === 'object' && (f as { oferta?: unknown }).oferta === OFERTA_CITA
+  return f && typeof f === 'object' ? (f as Record<string, unknown>) : null
 }
+
+/** ¿Este proyecto se firmó con la oferta de la cita? */
+export const firmoOfertaCita = (firma: unknown): boolean => leerFirma(firma)?.oferta === OFERTA_CITA
+
+/**
+ * BONO DE LA CITA (escogido por el dueño el 29 dic 2026): la presentación de su proyecto, solo para
+ * quien paga el 100 % el mismo día. El enlace de la cita lleva la fecha (`?cita=AAAA-MM-DD`): al día
+ * siguiente abre los planes, pero ya sin el bono.
+ */
+export const BONO_CITA = 'presentacion-proyecto'
+export const LAMINAS_BONO = 10
+export const DIAS_BONO = 5
+export const TEXTO_BONO = 'La presentación de tu proyecto, lista para mostrar a aliados, inversionistas o jurados'
+export const tieneBono = (firma: unknown): boolean => leerFirma(firma)?.bono === BONO_CITA
+/** `hoy` es la fecha de Colombia: ver fechaEnDias(0). */
+export const bonoVigente = (cita: unknown, hoy: string): boolean => typeof cita === 'string' && cita === hoy
+
+const clausulaBono = (fecha: string) => `Bono por pagar completo el día de su cita (${fecha}). Si paga el 100% ese
+mismo día, recibe además, sin costo, una presentación de su proyecto de unas
+${LAMINAS_BONO} diapositivas, en PowerPoint y PDF, hecha a partir de su proyecto
+estructurado. Es para que usted la muestre a aliados, inversionistas o jurados.
+Se entrega en los ${DIAS_BONO} días hábiles siguientes a que su proyecto quede
+estructurado. Este bono no se cambia por dinero ni se descuenta del valor del
+plan, y no aplica si paga el 50% o si paga otro día.`
 
 /** Lo que recibe según cuánto paga al firmar (solo Colombia; desde otro país se paga completo).
  * Los aliados van solo con el 100 % (corrección del dueño, 28 dic 2026). */
@@ -206,8 +230,8 @@ function reemplazar(texto: string, busca: string | RegExp, por: string): string 
 }
 
 /** El contrato general con las condiciones del plan escogido. Se le puede aplicar después textoContratoConAliado. */
-export function contratoDeOferta(plan: PlanServing): string {
-  let t = reemplazar(TEXTO_CONTRATO, /^7\. CONDICIONES DEL SERVICIO CONTRATADO[\s\S]*?(?=\n\n8\. )/m, clausula7(plan))
+export function contratoDeOferta(plan: PlanServing, fechaBono?: string): string {
+  let t = reemplazar(TEXTO_CONTRATO, /^7\. CONDICIONES DEL SERVICIO CONTRATADO[\s\S]*?(?=\n\n8\. )/m, clausula7(plan) + (fechaBono ? `\n\n${clausulaBono(fechaBono)}` : ''))
   t = reemplazar(
     t,
     /La plataforma prepara 1 postulación por semana[\s\S]*?puede pedir permiso\. /,

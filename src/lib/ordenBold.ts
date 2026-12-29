@@ -12,6 +12,8 @@ export const COBROS = {
   planSencillo: 'CS',
   planCompleto: 'CC',
   proyectoHecho: 'PH',
+  ampliarA2: 'A2',
+  ampliarA4: 'A4',
 } as const
 
 export type Cobro = keyof typeof COBROS

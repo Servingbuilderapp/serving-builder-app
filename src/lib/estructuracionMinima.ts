@@ -85,8 +85,8 @@ TRM del día del pago, más IVA. Desde otro país se paga en dólares, sin IVA. 
 paga una sola vez.
 
 10. SI DESPUÉS CONTRATA UN PLAN
-Si contrata la Estructuración Estratégica, la Estructuración Élite o el plan de
-un mes que SERVING le ofrezca directamente, dentro de los ${DIAS_PARA_ABONAR} días calendario
+Si contrata la estructuración completa (para 1, 2 o 4 convocatorias, Estratégica,
+Élite o VIP) o el plan de un mes que SERVING le ofrezca directamente, dentro de los ${DIAS_PARA_ABONAR} días calendario
 siguientes a que su documento quede listo, los US$${PRECIO_VISTA_PREVIA_USD} se descuentan del valor del
 plan. Pasado ese plazo, o en otros planes, no se descuentan.
 

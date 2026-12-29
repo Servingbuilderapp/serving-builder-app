@@ -7,6 +7,7 @@ import { cabecerasInternas } from '@/lib/candadoMotores'
 import { lanzarBusquedaConvocatorias } from '@/lib/lanzarBusquedaConvocatorias'
 import { vencimientoTrasPago } from '@/lib/empresarial/membresia'
 import { registrarPagoPostGane } from '@/lib/ofertaPostGane'
+import { COBRO_AMPLIACION, aplicarAmpliacion } from '@/lib/ampliarPlan'
 import { idDeOrden } from '@/lib/ordenBold'
 import { yaEstructuradoEnVistaPrevia } from '@/lib/vistaPrevia'
 
@@ -162,6 +163,31 @@ export async function POST(req: Request) {
           await lanzarBusquedaConvocatorias(supabaseAdmin, String(proyectoSaldo.id), origen)
         })
       }
+    }
+    return NextResponse.json({ recibido: true })
+  }
+
+  // 1c) Más convocatorias: el cliente pagó la diferencia para pasar a 2 o a 4.
+  for (const [plan, cobro] of Object.entries(COBRO_AMPLIACION)) {
+    const idAmpliar = idDeOrden(referencia, cobro)
+    if (!idAmpliar) continue
+    const { data: ampliado, error: errorLeer } = await supabaseAdmin
+      .from('proyectos_clientes_serving')
+      .select('id, plan_pago, firma_digital')
+      .eq('id', idAmpliar)
+      .maybeSingle()
+    // Con un error se contesta 500 para que Bold vuelva a avisar: el pago no se puede perder.
+    if (errorLeer || !ampliado) {
+      console.error('No se pudo leer el proyecto que pagó más convocatorias:', { referencia, paymentId, errorLeer })
+      return NextResponse.json({ error: 'No se pudo registrar' }, { status: 500 })
+    }
+    const resultado = aplicarAmpliacion(ampliado, plan, paymentId || null, new Date().toISOString())
+    if (!resultado) return NextResponse.json({ recibido: true, yaProcesado: true })
+    if (resultado.revisar) console.error('Pago de más convocatorias por revisar con el cliente:', { referencia, paymentId })
+    const { error: errorAmpliar } = await supabaseAdmin.from('proyectos_clientes_serving').update(resultado.cambios).eq('id', ampliado.id)
+    if (errorAmpliar) {
+      console.error('No se pudo registrar el pago de más convocatorias:', { referencia, paymentId, errorAmpliar })
+      return NextResponse.json({ error: 'No se pudo registrar' }, { status: 500 })
     }
     return NextResponse.json({ recibido: true })
   }
