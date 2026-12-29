@@ -7,6 +7,7 @@ import { cabecerasInternas } from '@/lib/candadoMotores'
 import { lanzarBusquedaConvocatorias } from '@/lib/lanzarBusquedaConvocatorias'
 import { vencimientoTrasPago } from '@/lib/empresarial/membresia'
 import { registrarPagoPostGane } from '@/lib/ofertaPostGane'
+import { proyectoDeOrden } from '@/lib/ordenVistaPrevia'
 import { yaEstructuradoEnVistaPrevia } from '@/lib/vistaPrevia'
 
 export const dynamic = 'force-dynamic'
@@ -109,10 +110,12 @@ export async function POST(req: Request) {
   // 1a) Ver mi proyecto estructurado antes de pagar (US$97). Se reconoce por su número de
   // orden propio. El proyecto sigue 'pendiente_pago' (el plan no está pagado), pero la
   // estructuración y la búsqueda de convocatorias arrancan. El cliente no postula.
+  // La orden lleva adentro el id del proyecto; las anteriores se buscan por el número guardado.
+  const idEnLaOrden = proyectoDeOrden(referencia)
   const { data: proyectoVistaPrevia } = await supabaseAdmin
     .from('proyectos_clientes_serving')
     .select('id, vista_previa_estado')
-    .eq('vista_previa_bold_order_id', referencia)
+    .eq(idEnLaOrden ? 'id' : 'vista_previa_bold_order_id', idEnLaOrden ?? referencia)
     .maybeSingle()
 
   if (proyectoVistaPrevia) {

@@ -9,10 +9,17 @@ import { calcularSiguientePaso } from '@/lib/siguientePaso'
  * mira el proyecto de un cliente, lo avisa ("vista del equipo, solo lectura") y
  * ofrece volver a la ficha.
  */
-export async function BannerProyectoVisto({ vista }: { vista: ProyectoVisto }) {
+export async function BannerProyectoVisto({
+  vista,
+  sinPaso = false,
+}: {
+  vista: ProyectoVisto
+  /** El cliente acaba de pagar y falta la confirmación: no se le muestra «Falta el pago». */
+  sinPaso?: boolean
+}) {
   if (!vista.proyectoId) return null
 
-  const paso = await calcularSiguientePaso(vista)
+  const paso = sinPaso ? null : await calcularSiguientePaso(vista)
   // Si el equipo está mirando al cliente, los botones llevan al mismo proyecto.
   const destino = (href: string) => (vista.vistaEquipo ? `${href}?proyecto=${vista.proyectoId}` : href)
 

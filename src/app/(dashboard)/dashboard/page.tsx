@@ -70,7 +70,7 @@ function hace(desde: Date | null): string {
 export default async function PaginaResumen({
   searchParams,
 }: {
-  searchParams: Promise<{ proyecto?: string }>
+  searchParams: Promise<{ proyecto?: string; pago?: string }>
 }) {
   const supabase = await createClient()
   const {
@@ -82,7 +82,7 @@ export default async function PaginaResumen({
   // El equipo de Serving puede abrir el resumen de CUALQUIER proyecto de cliente
   // (desde la pestaña "Resumen" de /admin/proyectos/[id]). Sin eso, el resumen
   // siempre mostraba el proyecto atado al correo del propio administrador.
-  const { proyecto: proyectoPedido } = await searchParams
+  const { proyecto: proyectoPedido, pago } = await searchParams
   const verComoEquipo = Boolean(proyectoPedido) && (await esEquipoServing())
 
   // Franja de arriba: nombre del proyecto y siguiente paso.
@@ -450,9 +450,11 @@ export default async function PaginaResumen({
     pendientes,
   }
 
+  const pagoEnCamino = pago === 'en_proceso' && esVistaPrevia && proyecto.vista_previa_estado === 'por_pagar'
+
   return (
     <>
-      <BannerProyectoVisto vista={vista} />
+      <BannerProyectoVisto vista={vista} sinPaso={pagoEnCamino} />
       <GuiaDelPanel />
       {esVistaPrevia && (
         <TarjetaVistaPrevia
@@ -463,6 +465,7 @@ export default async function PaginaResumen({
           borrarEl={proyecto.vista_previa_borrar_el ?? null}
           convocatorias60={convocatorias60}
           minima={minima}
+          pagoEnCamino={pagoEnCamino}
         />
       )}
       <TarjetaGanado vista={vista} />

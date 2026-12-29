@@ -14,16 +14,37 @@ type Props = {
   convocatorias60: number
   /** Compró la estructuración mínima viable: el documento se queda con el cliente. */
   minima?: { titulo: string; documento: string } | null
+  /** Acaba de volver de Bold: el pago puede tardar en confirmarse, así que no se le muestra «Pagar». */
+  pagoEnCamino?: boolean
 }
 
 const WHATSAPP = 'https://wa.me/573123335966?text=' + encodeURIComponent('Hola, quiero ver mi proyecto estructurado.')
+const WHATSAPP_PAGO = 'https://wa.me/573123335966?text=' + encodeURIComponent('Hola, hice el pago de US$97 y quiero saber si ya quedó confirmado.')
 
 /**
  * Lo que ve en su panel quien pagó (o va a pagar) los US$97 para ver su proyecto antes de pagar el plan.
  * Solo muestra CUÁNTAS convocatorias encajan, no cuáles: el detalle va con el plan.
  */
-export function TarjetaVistaPrevia({ proyectoId, estado, pagadaEn, abonoHasta, borrarEl, convocatorias60, minima }: Props) {
+export function TarjetaVistaPrevia({ proyectoId, estado, pagadaEn, abonoHasta, borrarEl, convocatorias60, minima, pagoEnCamino }: Props) {
   const caja = 'p-6 md:p-8 rounded-3xl border border-[#B08D57]/40 bg-[#1E5A7A] text-[#F3E7DC] space-y-3 mx-6 md:mx-8 mt-6'
+
+  if (estado === 'por_pagar' && pagoEnCamino) {
+    return (
+      <div className={caja}>
+        <h3 className="text-2xl font-extrabold">Estamos confirmando tu pago</h3>
+        <p className="text-base">
+          Puede tardar unos minutos. No vuelvas a pagar. Recarga esta página para ver si ya quedó.
+        </p>
+        <p className="text-base">
+          ¿No terminaste el pago, o ya pasó un rato?{' '}
+          <a href={WHATSAPP_PAGO} target="_blank" rel="noopener noreferrer" className="font-bold underline underline-offset-4">
+            Escríbenos por WhatsApp
+          </a>{' '}
+          y lo revisamos.
+        </p>
+      </div>
+    )
+  }
 
   if (estado === 'por_pagar') {
     return (

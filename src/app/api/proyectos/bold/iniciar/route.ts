@@ -1,6 +1,5 @@
 import { NOMBRE_MINIMA, esMinima } from '@/lib/estructuracionMinima'
 import { NextResponse } from 'next/server'
-import { randomUUID } from 'crypto'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { armarBotonBold } from '@/lib/bold'
 import { COBRO_EXTERIOR, desglosarPrecio } from '@/lib/mediosDePago'
@@ -8,6 +7,7 @@ import { PLAN_EMPRENDEDOR } from '@/lib/planEmprendedor'
 import { PLAN_IMPULSO } from '@/lib/planImpulso'
 import { PLAN_RECONSTRUIR } from '@/lib/planReconstruir'
 import { PLAN_VISTA_PREVIA, PRECIO_VISTA_PREVIA_USD } from '@/lib/vistaPrevia'
+import { ordenVistaPrevia } from '@/lib/ordenVistaPrevia'
 import { obtenerTasa, precioColombia } from '@/lib/tasaCambio'
 
 /**
@@ -58,7 +58,7 @@ export async function POST(req: Request) {
         : PRECIO_VISTA_PREVIA_USD
       const origenVp = new URL(req.url).origin
       const botonVp = armarBotonBold({
-        orderId: randomUUID(),
+        orderId: ordenVistaPrevia(String(proyecto.id)),
         amount: montoVp,
         currency: enPesos ? 'COP' : 'USD',
         description: `${esMinima(proyecto.firma_digital) ? NOMBRE_MINIMA : 'Ver mi proyecto estructurado'} — ${(proyecto.nombre_iniciativa || 'Proyecto').slice(0, 80)}`,
