@@ -5,4 +5,4 @@
  * Pegar entre las comillas el enlace de reservas. Mientras esté vacío, el botón abre WhatsApp
  * con el mensaje ya escrito.
  */
-export const AGENDA_SERVING = ''
+export const AGENDA_SERVING: string = 'https://calendar.app.google/7whpvU2osTFcVdvE9'
