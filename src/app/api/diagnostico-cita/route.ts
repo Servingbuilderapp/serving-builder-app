@@ -1,7 +1,8 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, after } from 'next/server'
 import { randomBytes } from 'crypto'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { buscarAliado } from '@/lib/aliados'
+import { avisarDiagnosticoNuevo } from '@/lib/avisoDiagnostico'
 import {
   COLOMBIA,
   DIAS_SEGUIMIENTO,
@@ -65,6 +66,9 @@ export async function POST(req: Request) {
       },
     })
     if (error) throw error
+
+    // Aviso interno al equipo. Va después de responder: si falla, el diagnóstico ya quedó guardado.
+    after(() => avisarDiagnosticoNuevo(r, paso, seguimiento).catch((e) => console.error('Aviso del diagnóstico:', e)))
 
     return NextResponse.json({ codigo, paso, agenda: tieneCita(paso) })
   } catch (error) {

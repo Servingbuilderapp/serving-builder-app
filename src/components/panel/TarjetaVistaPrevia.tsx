@@ -1,5 +1,6 @@
 import React from 'react'
 import Link from 'next/link'
+import { DescargarMinima } from '@/components/panel/DescargarMinima'
 import { BotonPagoBold } from '@/components/pagos/BotonPagoBold'
 import { PRECIO_VISTA_PREVIA_USD, DIAS_PARA_ABONAR, abonoVigente, formatoFechaColombia } from '@/lib/vistaPrevia'
 
@@ -11,6 +12,8 @@ type Props = {
   borrarEl: string | null
   /** Convocatorias con encaje de 60 % o más que ya encontró la búsqueda. */
   convocatorias60: number
+  /** Compró la estructuración mínima viable: el documento se queda con el cliente. */
+  minima?: { titulo: string; documento: string } | null
 }
 
 const WHATSAPP = 'https://wa.me/573123335966?text=' + encodeURIComponent('Hola, quiero ver mi proyecto estructurado.')
@@ -19,7 +22,7 @@ const WHATSAPP = 'https://wa.me/573123335966?text=' + encodeURIComponent('Hola, 
  * Lo que ve en su panel quien pagó (o va a pagar) los US$97 para ver su proyecto antes de pagar el plan.
  * Solo muestra CUÁNTAS convocatorias encajan, no cuáles: el detalle va con el plan.
  */
-export function TarjetaVistaPrevia({ proyectoId, estado, pagadaEn, abonoHasta, borrarEl, convocatorias60 }: Props) {
+export function TarjetaVistaPrevia({ proyectoId, estado, pagadaEn, abonoHasta, borrarEl, convocatorias60, minima }: Props) {
   const caja = 'p-6 md:p-8 rounded-3xl border border-[#B08D57]/40 bg-[#1E5A7A] text-[#F3E7DC] space-y-3 mx-6 md:mx-8 mt-6'
 
   if (estado === 'por_pagar') {
@@ -28,7 +31,7 @@ export function TarjetaVistaPrevia({ proyectoId, estado, pagadaEn, abonoHasta, b
         <h3 className="text-lg font-black">Falta el pago para estructurar tu proyecto</h3>
         <p className="text-sm text-[#F3E7DC]/80">
           US${PRECIO_VISTA_PREVIA_USD}, o en Colombia su equivalente en pesos con la TRM del día más IVA. Apenas se
-          confirme el pago empezamos a estructurar tu proyecto y a buscar tus convocatorias.
+          confirme el pago {minima ? 'y tengamos tu documento, empezamos.' : 'empezamos a estructurar tu proyecto y a buscar tus convocatorias.'}
         </p>
         <div className="max-w-sm">
           <BotonPagoBold
@@ -45,7 +48,7 @@ export function TarjetaVistaPrevia({ proyectoId, estado, pagadaEn, abonoHasta, b
   if (estado === 'pagada') {
     return (
       <div className={caja}>
-        <h3 className="text-lg font-black">Estamos estructurando tu proyecto</h3>
+        <h3 className="text-lg font-black">{minima ? 'Estamos preparando tu documento' : 'Estamos estructurando tu proyecto'}</h3>
         <p className="text-sm text-[#F3E7DC]/80">
           Recibimos tu pago. Si te hacemos preguntas, respóndelas en «Lo que me piden» para que
           quede mejor. Te avisamos por correo cuando esté listo.
@@ -56,6 +59,31 @@ export function TarjetaVistaPrevia({ proyectoId, estado, pagadaEn, abonoHasta, b
 
   if (estado === 'lista' || estado === 'conservar') {
     const conAbono = abonoVigente({ vista_previa_pagada_en: pagadaEn, vista_previa_abono_hasta: abonoHasta }, 'esencial')
+    if (minima) {
+      return (
+        <div className={caja}>
+          <h3 className="text-2xl font-extrabold">Tu documento está listo</h3>
+          <p className="text-base">Es tuyo. Descárgalo, cámbialo y úsalo donde quieras.</p>
+          {minima.documento ? (
+            <DescargarMinima titulo={minima.titulo} documento={minima.documento} />
+          ) : (
+            <p className="text-base font-bold">No pudimos abrirlo. Escríbenos por WhatsApp y te lo enviamos.</p>
+          )}
+          {estado === 'lista' && borrarEl && (
+            <p className="text-base">Guardamos una copia hasta el {formatoFechaColombia(borrarEl)}. Descárgalo antes.</p>
+          )}
+          <p className="border-t border-[#F3E7DC]/25 pt-4 text-base">
+            Aquí tienes lo esencial, no la estructuración completa.{' '}
+            {conAbono && abonoHasta
+              ? `Si contratas la Estratégica o la Élite a más tardar el ${formatoFechaColombia(abonoHasta)}, te descontamos los US$${PRECIO_VISTA_PREVIA_USD}. `
+              : ''}
+            <Link href="/contratar" className="font-bold underline underline-offset-4">
+              Ver los planes completos
+            </Link>
+          </p>
+        </div>
+      )
+    }
     return (
       <div className={caja}>
         <h3 className="text-lg font-black">Tu proyecto ya está estructurado</h3>

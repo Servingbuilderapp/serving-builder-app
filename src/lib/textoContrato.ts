@@ -200,7 +200,7 @@ este documento en su totalidad, y que dicha aceptación, junto con la fecha,
 hora e IP de la sesión, quedará registrada como constancia de firma
 electrónica.`
 
-function seccion(n: number): string {
+export function seccionContrato(n: number): string {
   const re = new RegExp('^' + n + '\\. [^\\n]*\\n[\\s\\S]*?(?=^' + (n + 1) + '\\. )', 'm')
   return (TEXTO_CONTRATO.match(re)?.[0] || '').trim()
 }
@@ -225,5 +225,5 @@ export function textoContratoConAliado(texto: string, porcentaje: number): strin
  */
 export const TEXTO_LEGAL_CORTESIA = [
   'AUTORIZACIÓN PARA EL TRATAMIENTO DE DATOS PERSONALES Y TÉRMINOS DEL SERVICIO',
-  ...[1, 2, 3, 4, 5, 6, 8, 9, 12].map(seccion),
+  ...[1, 2, 3, 4, 5, 6, 8, 9, 12].map(seccionContrato),
 ].join('\n\n')

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { motorAutorizado } from '@/lib/candadoMotores'
 import { buildEmailTemplate, sendEmail } from '@/lib/email'
+import { esMinima } from '@/lib/estructuracionMinima'
 import {
   cerrarVistaPrevia,
   formatoFechaColombia,
@@ -40,6 +41,7 @@ type Fila = {
   estado_actual: string | null
   listo_para_encaje: boolean | null
   vista_previa_estado: string | null
+  firma_digital: unknown
   vista_previa_abono_hasta: string | null
   vista_previa_borrar_el: string | null
   vista_previa_recordatorio_enviado: boolean | null
@@ -58,7 +60,7 @@ export async function GET(req: NextRequest) {
     const { data, error } = await supabase
       .from('proyectos_clientes_serving')
       .select(
-        'id, nombre_cliente, correo_cliente, nombre_iniciativa, estado_actual, listo_para_encaje, vista_previa_estado, vista_previa_abono_hasta, vista_previa_borrar_el, vista_previa_recordatorio_enviado, vista_previa_aviso_borrado_enviado',
+        'id, firma_digital, nombre_cliente, correo_cliente, nombre_iniciativa, estado_actual, listo_para_encaje, vista_previa_estado, vista_previa_abono_hasta, vista_previa_borrar_el, vista_previa_recordatorio_enviado, vista_previa_aviso_borrado_enviado',
       )
       .in('vista_previa_estado', ['pagada', 'lista'])
     if (error) {
@@ -83,6 +85,8 @@ export async function GET(req: NextRequest) {
         const correo = p.correo_cliente ? String(p.correo_cliente) : ''
         const nombre = p.nombre_cliente ? String(p.nombre_cliente).split(' ')[0] : 'Hola'
         const proyecto = p.nombre_iniciativa || 'tu proyecto'
+        // Compró la estructuración mínima viable: el documento es suyo y lo descarga en su panel.
+        const minima = esMinima(p.firma_digital)
 
         // 1) Quedó estructurado → empiezan los 7 días del abono y el mes de guardado.
         if (p.vista_previa_estado === 'pagada') {
@@ -109,11 +113,15 @@ export async function GET(req: NextRequest) {
             if (correo) {
               await sendEmail({
                 to: correo,
-                subject: 'Tu proyecto ya está estructurado',
+                subject: minima ? 'Tu documento está listo' : 'Tu proyecto ya está estructurado',
                 html: buildEmailTemplate({
-                  title: 'Tu proyecto ya está estructurado',
+                  title: minima ? 'Tu documento está listo' : 'Tu proyecto ya está estructurado',
                   greeting: `${nombre},`,
-                  bodyLines: [
+                  bodyLines: minima ? [
+                    `Ya puedes descargar lo esencial de ${proyecto}, en Word o PDF. El documento es tuyo.`,
+                    `Guardamos una copia hasta el ${formatoFechaColombia(borrarEl)}. Descárgalo antes.`,
+                    `No es la estructuración completa. Si contratas la Estructuración Estratégica o la Élite a más tardar el ${formatoFechaColombia(abonoHasta)}, te descontamos los US$${PRECIO_VISTA_PREVIA_USD}.`,
+                  ] : [
                     `Terminamos de estructurar ${proyecto}: árbol de problemas, cadena de valor, presupuesto y todo lo demás.`,
                     count && count > 0
                       ? `Encontramos ${count} ${count === 1 ? 'convocatoria' : 'convocatorias'} con un encaje de 60 % o más.`
@@ -121,7 +129,7 @@ export async function GET(req: NextRequest) {
                     `Para postular, elige tu plan desde tu panel. Si contratas la Estructuración Élite, la Estructuración Estratégica o el Plan Impulso a más tardar el ${formatoFechaColombia(abonoHasta)}, te descontamos los US$${PRECIO_VISTA_PREVIA_USD} que ya pagaste.`,
                     `Tu proyecto se guarda hasta el ${formatoFechaColombia(borrarEl)}. Si no contratas, ese día lo borramos.`,
                   ],
-                  ctaText: 'Ver mi panel',
+                  ctaText: minima ? 'Descargar mi documento' : 'Ver mi panel',
                   ctaUrl: `${origen}/dashboard`,
                 }),
               })
@@ -141,11 +149,14 @@ export async function GET(req: NextRequest) {
             if (correo) {
               await sendEmail({
                 to: correo,
-                subject: 'Borramos tu proyecto',
+                subject: minima ? 'Borramos nuestra copia de tu proyecto' : 'Borramos tu proyecto',
                 html: buildEmailTemplate({
-                  title: 'Borramos tu proyecto',
+                  title: minima ? 'Borramos nuestra copia de tu proyecto' : 'Borramos tu proyecto',
                   greeting: `${nombre},`,
-                  bodyLines: [
+                  bodyLines: minima ? [
+                    'Pasó el mes, así que borramos de nuestros archivos tu proyecto y lo que nos enviaste, como dice tu contrato.',
+                    'El documento que descargaste sigue siendo tuyo. Tu cuenta sigue activa.',
+                  ] : [
                     'Pasó el mes sin que contrataras tu plan, así que cerramos tu caso.',
                     'Como te dijimos desde el principio, borramos de nuestros archivos todo lo que nos enviaste, incluido tu documento y el proyecto estructurado. Tu cuenta sigue activa.',
                     'Si más adelante quieres retomar, con gusto empezamos de nuevo.',
@@ -172,7 +183,7 @@ export async function GET(req: NextRequest) {
                 title: 'Se acaba el descuento',
                 greeting: `${nombre},`,
                 bodyLines: [
-                  `Si contratas la Estructuración Élite, la Estructuración Estratégica o el Plan Impulso a más tardar el ${formatoFechaColombia(abonoHasta)}, te descontamos los US$${PRECIO_VISTA_PREVIA_USD} que pagaste para ver tu proyecto.`,
+                  `Si contratas la Estructuración Élite, la Estructuración Estratégica o el Plan Impulso a más tardar el ${formatoFechaColombia(abonoHasta)}, te descontamos los US$${PRECIO_VISTA_PREVIA_USD} que pagaste${minima ? '' : ' para ver tu proyecto'}.`,
                   'Este aviso no amplía el plazo.',
                 ],
                 ctaText: 'Elegir mi plan',
@@ -194,16 +205,19 @@ export async function GET(req: NextRequest) {
           if (!soloProbar && correo) {
             const envio = await sendEmail({
               to: correo,
-              subject: `Tu proyecto se borra el ${formatoFechaColombia(borrarEl)}`,
+              subject: minima ? `Descarga tu documento antes del ${formatoFechaColombia(borrarEl)}` : `Tu proyecto se borra el ${formatoFechaColombia(borrarEl)}`,
               html: buildEmailTemplate({
-                title: 'Tu proyecto se borra pronto',
+                title: minima ? 'Descarga tu documento' : 'Tu proyecto se borra pronto',
                 greeting: `${nombre},`,
-                bodyLines: [
+                bodyLines: minima ? [
+                  `Guardamos una copia hasta el ${formatoFechaColombia(borrarEl)}. Ese día la borramos de nuestros archivos.`,
+                  'Si ya lo descargaste, no tienes que hacer nada: es tuyo.',
+                ] : [
                   `Tu proyecto estructurado se guarda hasta el ${formatoFechaColombia(borrarEl)}. Si no contratas tu plan antes, ese día lo borramos junto con tu documento.`,
                   'Este aviso no amplía el plazo. Si quieres conversarlo, escríbenos por WhatsApp.',
                 ],
-                ctaText: 'Elegir mi plan',
-                ctaUrl: `${origen}/contratar`,
+                ctaText: minima ? 'Descargar mi documento' : 'Elegir mi plan',
+                ctaUrl: `${origen}/${minima ? 'dashboard' : 'contratar'}`,
               }),
             })
             if (envio.success) {

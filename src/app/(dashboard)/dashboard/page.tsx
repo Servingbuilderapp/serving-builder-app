@@ -1,6 +1,7 @@
 import React from 'react'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { documentoMinima, esMinima } from '@/lib/estructuracionMinima'
 import { esEquipoServing } from '@/lib/guardiaEquipo'
 import { resolverProyectoVisto } from '@/lib/proyectoVisto'
 import { BannerProyectoVisto } from '@/components/panel/BannerProyectoVisto'
@@ -156,6 +157,14 @@ export default async function PaginaResumen({
   // El equipo, al abrir el proyecto del cliente, sí lo ve todo.
   const esVistaPrevia = proyecto.plan_pago === PLAN_VISTA_PREVIA && proyecto.estado_actual === 'pendiente_pago'
   const ocultarDetalle = esVistaPrevia && !verComoEquipo
+  const compradaMinima = esVistaPrevia && esMinima(proyecto.firma_digital)
+  const documentoListo = compradaMinima && ['lista', 'conservar'].includes(String(proyecto.vista_previa_estado))
+  const minima = compradaMinima
+    ? {
+        titulo: String(proyecto.nombre_iniciativa || 'Mi proyecto'),
+        documento: documentoListo ? await documentoMinima(supabase, String(proyecto.id)) : '',
+      }
+    : null
   const convocatorias60 = candidatas.filter((c) => c.seleccionada).length
 
   /* ---------- convocatorias ---------- */
@@ -453,6 +462,7 @@ export default async function PaginaResumen({
           abonoHasta={proyecto.vista_previa_abono_hasta ?? null}
           borrarEl={proyecto.vista_previa_borrar_el ?? null}
           convocatorias60={convocatorias60}
+          minima={minima}
         />
       )}
       <TarjetaGanado vista={vista} />

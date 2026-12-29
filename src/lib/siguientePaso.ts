@@ -1,4 +1,5 @@
 import type { ProyectoVisto } from '@/lib/proyectoVisto'
+import { esMinima } from '@/lib/estructuracionMinima'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 
 /**
@@ -27,6 +28,7 @@ export type SiguientePaso = {
 type FilaProyecto = {
   estado_actual: string | null
   plan_pago: string | null
+  firma_digital?: unknown
   vista_previa_estado: string | null
   dossier_markdown: string | null
   archivo_proyecto_url: string | null
@@ -52,7 +54,7 @@ export async function calcularSiguientePaso(vista: ProyectoVisto): Promise<Sigui
 
   const { data: proyecto } = await db
     .from('proyectos_clientes_serving')
-    .select('estado_actual, plan_pago, vista_previa_estado, dossier_markdown, archivo_proyecto_url, evaluacion_aprobada, busqueda_convocatorias_iniciada')
+    .select('estado_actual, plan_pago, firma_digital, vista_previa_estado, dossier_markdown, archivo_proyecto_url, evaluacion_aprobada, busqueda_convocatorias_iniciada')
     .eq('id', id)
     .maybeSingle<FilaProyecto>()
   if (!proyecto) return null
@@ -88,10 +90,21 @@ export async function calcularSiguientePaso(vista: ProyectoVisto): Promise<Sigui
   if (esVistaPrevia && proyecto.vista_previa_estado === 'por_pagar') {
     return {
       titulo: 'Falta el pago para estructurar tu proyecto',
-      texto: 'Con ese pago estructuramos tu proyecto y buscamos tus convocatorias antes de que pagues tu plan.',
+      texto: esMinima(proyecto.firma_digital)
+        ? 'Con ese pago preparamos tu documento de unas 30 páginas.'
+        : 'Con ese pago estructuramos tu proyecto y buscamos tus convocatorias antes de que pagues tu plan.',
       accion: { texto: 'Pagar', href: '/dashboard' },
       pideAlgo: true,
       clave: 'vista_previa_pago',
+    }
+  }
+  if (esVistaPrevia && esMinima(proyecto.firma_digital) && (proyecto.vista_previa_estado === 'lista' || proyecto.vista_previa_estado === 'conservar')) {
+    return {
+      titulo: 'Tu documento está listo',
+      texto: 'Descárgalo en Word o PDF. Es tuyo.',
+      accion: { texto: 'Descargarlo', href: '/dashboard' },
+      pideAlgo: true,
+      clave: 'vista_previa_lista',
     }
   }
   if (esVistaPrevia && (proyecto.vista_previa_estado === 'lista' || proyecto.vista_previa_estado === 'conservar')) {

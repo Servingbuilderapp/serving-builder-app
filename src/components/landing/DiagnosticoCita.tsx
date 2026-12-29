@@ -448,8 +448,7 @@ function EscogerFecha({ codigo }: { codigo: string }) {
 }
 
 /** No tiene el dinero hoy: algo distinto, no lo mismo más barato. De segunda, las 30 páginas. */
-function OtraForma({ respuestas }: { respuestas: RespuestasCita }) {
-  const mensaje = `Hola, soy ${respuestas.nombre}. Hice mi diagnóstico del proyecto «${respuestas.nombreProyecto}» y quiero saber cómo recibir las 30 páginas de mi proyecto.`
+function OtraForma() {
   return (
     <>
       <h2 className="mt-10 text-2xl font-extrabold">Avanza por tu cuenta con una membresía</h2>
@@ -475,14 +474,10 @@ function OtraForma({ respuestas }: { respuestas: RespuestasCita }) {
       </p>
       <p className="mt-3 text-lg">
         ¿Quieres que lo escribamos nosotros?{' '}
-        <a
-          href={`https://wa.me/${WHATSAPP_SERVING}?text=${encodeURIComponent(mensaje)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-bold underline decoration-[#B08D57] decoration-2 underline-offset-4"
-        >
-          Pregunta por las 30 páginas de tu proyecto
-        </a>
+        <Link href="/contratar?plan=vista_previa" className="font-bold underline decoration-[#B08D57] decoration-2 underline-offset-4">
+          Mira la estructuración mínima viable
+        </Link>{' '}
+        (unas 30 páginas con lo esencial, que se quedan contigo).
       </p>
     </>
   )
@@ -497,7 +492,7 @@ export function CierreSinCita({ paso, codigo, respuestas }: { paso: SiguientePas
       </h1>
       {paso === 'momento' ? <EscogerFecha codigo={codigo} /> : null}
       <Regalo />
-      {paso === 'dinero' ? <OtraForma respuestas={respuestas} /> : null}
+      {paso === 'dinero' ? <OtraForma /> : null}
       <p className="mt-8 text-lg">Cuando estés listo para estructurarlo con nosotros, aquí te esperamos.</p>
     </div>
   )

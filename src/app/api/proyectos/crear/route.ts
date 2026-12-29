@@ -7,6 +7,7 @@ import { PLAN_IMPULSO, COMISION_IMPULSO_PCT, comisionConAliado } from '@/lib/pla
 import { COBRO_EXTERIOR } from '@/lib/mediosDePago'
 import { buscarAliado } from '@/lib/aliados'
 import { OFERTA_CITA, planServing } from '@/lib/ofertaServing'
+import { PRODUCTO_MINIMA } from '@/lib/estructuracionMinima'
 import { PLAN_VISTA_PREVIA, PRECIO_VISTA_PREVIA_USD, abonoVigente } from '@/lib/vistaPrevia'
 
 function generarPasswordTemporal() {
@@ -85,6 +86,8 @@ export async function POST(req: Request) {
       ...(comisionPlan !== null ? { porcentaje_exito_pactado: comisionPlan } : {}),
       autoriza_datos_personales: true,
       ...(planOferta ? { oferta: OFERTA_CITA } : {}),
+      // Compró la estructuración mínima viable: el documento se queda con el cliente.
+      ...(esVistaPrevia ? { producto: PRODUCTO_MINIMA } : {}),
       ...(esEmprendedor ? { declaracion_bajos_recursos: true } : {}),
       ...(esReconstruir ? { declaracion_crisis: true } : {}),
     }

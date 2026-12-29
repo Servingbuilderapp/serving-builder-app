@@ -1,3 +1,4 @@
+import { NOMBRE_MINIMA, esMinima } from '@/lib/estructuracionMinima'
 import { NextResponse } from 'next/server'
 import { randomUUID } from 'crypto'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
@@ -34,7 +35,7 @@ export async function POST(req: Request) {
     )
     const { data: proyecto, error } = await supabaseAdmin
       .from('proyectos_clientes_serving')
-      .select('id, nombre_iniciativa, estado_actual, monto_solicitado_cop, monto_solicitado_usd, pasarela_pago, plan_pago, vista_previa_estado, vista_previa_abono_aplicado')
+      .select('id, nombre_iniciativa, estado_actual, monto_solicitado_cop, monto_solicitado_usd, pasarela_pago, plan_pago, vista_previa_estado, vista_previa_abono_aplicado, firma_digital')
       .eq('id', proyectoId)
       .single()
 
@@ -60,7 +61,7 @@ export async function POST(req: Request) {
         orderId: randomUUID(),
         amount: montoVp,
         currency: enPesos ? 'COP' : 'USD',
-        description: `Ver mi proyecto estructurado — ${(proyecto.nombre_iniciativa || 'Proyecto').slice(0, 80)}`,
+        description: `${esMinima(proyecto.firma_digital) ? NOMBRE_MINIMA : 'Ver mi proyecto estructurado'} — ${(proyecto.nombre_iniciativa || 'Proyecto').slice(0, 80)}`,
         redirectionUrl: `${origenVp}/dashboard?pago=en_proceso`,
       })
       await supabaseAdmin
