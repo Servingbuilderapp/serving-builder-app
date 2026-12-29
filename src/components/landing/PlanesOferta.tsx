@@ -39,7 +39,7 @@ export function ElegirPlan({ onElegir }: { onElegir: (slug: string) => void }) {
         <section className="mt-10 rounded-2xl border border-[#B08D57]/50 bg-[#FBF5EE] p-6 shadow-[0_12px_30px_-16px_rgba(11,42,74,0.35)] md:p-8">
           <h2 className="text-2xl font-extrabold">Estructuración</h2>
           <p className="mt-1 max-w-2xl text-base">
-            Tu proyecto estructurado, los términos de referencia, los aliados y la postulación. ¿A cuántas convocatorias
+            Tu proyecto estructurado, las convocatorias vigentes, los términos de referencia, los aliados y la postulación. ¿A cuántas convocatorias
             quieres postular?
           </p>
           <div className="mt-5 grid gap-3 sm:grid-cols-3">

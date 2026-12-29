@@ -33,7 +33,7 @@ export type PlanServing = {
   mesesConCortesia: number | null
 }
 
-const COMUN = ['Tu proyecto estructurado', 'Términos de referencia y aliados para tu proyecto']
+const COMUN = ['Tu proyecto estructurado', 'Las convocatorias vigentes para tu proyecto', 'Términos de referencia y aliados para tu proyecto']
 
 function porConvocatorias(n: number, montoCop: number): PlanServing {
   const cuantas = `${n} ${n === 1 ? 'convocatoria' : 'convocatorias'}`
@@ -108,6 +108,8 @@ export const FORMAS_DE_PAGO = {
   una_vez: {
     titulo: 'Pago el 100 %',
     recibe: [
+      'Tu proyecto estructurado',
+      'Las convocatorias vigentes para tu proyecto',
       `Términos de referencia de las convocatorias que elijas, en ${DIAS_TERMINOS} días`,
       'Aliados para tu proyecto',
       'Postulación de tu proyecto',
@@ -117,6 +119,8 @@ export const FORMAS_DE_PAGO = {
   dos_cuotas: {
     titulo: 'Pago el 50 %',
     recibe: [
+      'Tu proyecto estructurado',
+      'Las convocatorias vigentes para tu proyecto',
       `Términos de referencia de las convocatorias que elijas, en ${DIAS_TERMINOS} días`,
       'Tienes un mes para pagar el resto. Con ese pago se liberan los aliados, la postulación y el acompañamiento',
     ],
@@ -165,8 +169,8 @@ mismo plan.`
 
   return `7. CONDICIONES DEL SERVICIO CONTRATADO
 Al firmar y proceder con el pago, usted contrata el plan ${plan.nombre},
-que incluye la estructuración de su proyecto, los términos de referencia de las
-convocatorias que escoja, la búsqueda de aliados, la postulación y el
+que incluye la estructuración de su proyecto, las convocatorias vigentes que
+encajen con él, los términos de referencia de las que escoja, la búsqueda de aliados, la postulación y el
 acompañamiento, sujeto a lo establecido en la Cláusula 9.
 
 ${alcance}
@@ -175,7 +179,9 @@ Valor del plan: ${precio.baseTexto} COP + IVA (19%), es decir ${precio.totalText
 en total. Desde otros países se paga completo, en dólares y sin IVA, por el
 valor que se muestra en esta página antes de firmar.
 
-En Colombia el cliente escoge cómo pagar:
+En Colombia el cliente escoge cómo pagar. Con cualquiera de las dos formas de
+pago recibe la estructuración de su proyecto y las convocatorias vigentes que
+encajen con él. Además:
   a) El 100% al firmar. Recibe los términos de referencia de las convocatorias
      que elija en un plazo de tres (3) días, los aliados, la postulación y el
      acompañamiento.
@@ -188,7 +194,7 @@ Los tres (3) días para entregar los términos de referencia se cuentan desde qu
 el cliente informa qué convocatorias eligió y su pago está confirmado.
 
 Si no paga el 50% restante dentro de ese mes, conserva su proyecto
-estructurado y los términos de referencia que ya recibió, y Serving no queda
+estructurado, las convocatorias y los términos de referencia que ya recibió, y Serving no queda
 obligado a buscarle aliados ni a postular el proyecto.`
 }
 
@@ -221,9 +227,9 @@ export function contratoDeOferta(plan: PlanServing): string {
 export function resumenOferta(plan: PlanServing): Record<number, string> {
   return {
     1: plan.convocatorias
-      ? `Tu proyecto estructurado, los términos de referencia, los aliados y la postulación a ${plan.convocatorias} ${plan.convocatorias === 1 ? 'convocatoria' : 'convocatorias'}.`
-      : 'Tu proyecto estructurado, los términos de referencia, los aliados y la postulación a convocatorias ilimitadas mientras dure tu plan.',
-    3: 'En Colombia pagas el 100 %, o el 50 % al firmar y el resto en un mes. Los aliados, la postulación y el acompañamiento se liberan cuando completas el pago. Desde otros países pagas completo.',
+      ? `Tu proyecto estructurado, las convocatorias vigentes, los términos de referencia, los aliados y la postulación a ${plan.convocatorias} ${plan.convocatorias === 1 ? 'convocatoria' : 'convocatorias'}.`
+      : 'Tu proyecto estructurado, las convocatorias vigentes, los términos de referencia, los aliados y la postulación a convocatorias ilimitadas mientras dure tu plan.',
+    3: 'En Colombia pagas el 100 %, o el 50 % al firmar y el resto en un mes. Con las dos formas recibes tu proyecto estructurado, las convocatorias vigentes y los términos de referencia. Los aliados, la postulación y el acompañamiento se liberan cuando completas el pago. Desde otros países pagas completo.',
     8: plan.convocatorias
       ? 'Este plan no tiene duración: termina cuando se completan tus postulaciones.'
       : plan.mesesConCortesia
