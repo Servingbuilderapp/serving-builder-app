@@ -21,6 +21,8 @@ export async function POST(req: Request) {
     for (const campo of Object.keys(RESPUESTAS_VACIAS) as CampoCita[]) {
       if (typeof cuerpo[campo] === 'string') r[campo] = (cuerpo[campo] as string).trim().slice(0, MAXIMO_LETRAS)
     }
+    // Quien tenía la página abierta antes de que existiera esta pregunta no pierde su diagnóstico.
+    if (cuerpo.decision === undefined) r.decision = 'Sin responder'
     if ([1, 2, 3, 4].some((paso) => faltantes(paso, r).length > 0)) {
       return NextResponse.json({ error: 'Faltan respuestas por completar.' }, { status: 400 })
     }

@@ -39,6 +39,9 @@ export const FRENOS = [
 export const URGENCIAS = ['Este mes', 'En 1 a 3 meses', 'En 3 a 6 meses', 'Solo estoy explorando']
 export const INVERSION_NO = 'Por ahora no'
 export const INVERSIONES = ['Sí, ahora', 'Sí, en los próximos meses', INVERSION_NO]
+export const DECIDE_SOLO = 'Yo solo'
+/** Con quién decide. No le quita la cita a nadie: si no decide solo, se le sugiere invitar a esa persona. */
+export const DECISIONES = [DECIDE_SOLO, 'Con mi socio o socios', 'Con mi pareja o familia', 'Con la junta o dirección', 'Otra persona']
 
 export const RESPUESTAS_VACIAS = {
   perfil: '',
@@ -51,6 +54,7 @@ export const RESPUESTAS_VACIAS = {
   siSeResuelve: '',
   urgencia: '',
   inversion: '',
+  decision: '',
   nombreProyecto: '',
   descripcionGeneral: '',
   problema: '',
@@ -75,7 +79,7 @@ export type CampoCita = keyof RespuestasCita
 export function faltantes(paso: number, r: RespuestasCita): CampoCita[] {
   const porPaso: Record<number, CampoCita[]> = {
     1: ['perfil', 'situacionCritica'],
-    2: ['freno', 'siNadaCambia', 'siSeResuelve', 'urgencia', 'inversion'],
+    2: ['freno', 'siNadaCambia', 'siSeResuelve', 'urgencia', 'inversion', 'decision'],
     3: ['nombreProyecto', 'descripcionGeneral', 'problema', 'beneficiarios', 'objetivoGeneral', 'presupuesto', 'tiempoEjecucion'],
     4: ['nombre', 'email', 'whatsapp', 'ciudadPais'],
   }
@@ -104,6 +108,7 @@ export const ETIQUETAS: [CampoCita, string][] = [
   ['siSeResuelve', 'Qué cambiaría si lo resuelve'],
   ['urgencia', 'Urgencia'],
   ['inversion', 'Puede invertir entre US$1.500 y US$4.000'],
+  ['decision', 'Quién toma la decisión de invertir'],
   ['descripcionGeneral', 'De qué se trata'],
   ['usoDinero', 'En qué usaría el dinero'],
   ['obstaculos', 'Obstáculos que ve'],

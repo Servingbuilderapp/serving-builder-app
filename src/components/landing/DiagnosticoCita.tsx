@@ -9,6 +9,8 @@ import { marcarDiagnosticoHecho } from '@/components/landing/AccesoDiagnostico'
 import { AGENDA_SERVING } from '@/lib/agendas'
 import {
   BUCKET_DOCUMENTOS,
+  DECIDE_SOLO,
+  DECISIONES,
   EQUIPOS,
   EXTENSIONES_DOCUMENTO,
   FRENOS,
@@ -174,6 +176,7 @@ export function DiagnosticoCita() {
                   'Estructurar bien un proyecto requiere una inversión de entre US$1.500 y US$4.000. ¿Estás en condiciones de hacerla?',
                   INVERSIONES,
                 )}
+                {opciones('decision', '¿Quién toma la decisión de hacer esta inversión?', DECISIONES)}
               </>
             ) : null}
 
@@ -325,6 +328,11 @@ export function CierreCita({ codigo, respuestas }: { codigo: string; respuestas:
         <p className="mt-1 text-base">
           {!listo ? 'Se habilita después del paso 1.' : 'Escoge el día y la hora que te sirvan.'}
         </p>
+        {listo && respuestas.decision !== DECIDE_SOLO ? (
+          <p className="mt-3 border-t border-[#B08D57]/40 pt-3 text-base font-semibold">
+            Invita a la cita a quien decide contigo y escoge una hora en la que puedan estar todos.
+          </p>
+        ) : null}
         {listo ? (
           <a href={enlace} target="_blank" rel="noopener noreferrer" className={`${BOTON} mt-4 !from-[#D8B67E] !to-[#B08D57] !text-[#0E2B3B]`}>
             <CalendarDays className="h-5 w-5" />

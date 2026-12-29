@@ -83,6 +83,9 @@ export default async function AdminDiagnosticosPage() {
                     <span className="text-xs">
                       {puedeAgendar(f.datos_formulario.inversion) ? 'Para cita' : 'Membresía'}
                       <span className="block font-medium text-[#0E2B3B]/70">Urgencia: {f.datos_formulario.urgencia}</span>
+                      {f.datos_formulario.decision ? (
+                        <span className="block font-medium text-[#0E2B3B]/70">Decide: {f.datos_formulario.decision}</span>
+                      ) : null}
                     </span>
                   ) : (
                     <>
