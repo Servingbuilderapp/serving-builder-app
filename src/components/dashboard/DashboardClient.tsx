@@ -114,7 +114,7 @@ export function DashboardClient({ proyecto, nombreMostrar, subirDocumento, otros
               {ofertaCita ? (
                 <>
                   Te falta el 50 %: <strong>{formatoCOP(Number(proyecto.saldo_cop) || 0)}</strong>. Tienes un mes desde
-                  tu primer pago. Apenas lo completes, se liberan la postulación y el acompañamiento.
+                  tu primer pago. Apenas lo completes, se liberan los aliados, la postulación y el acompañamiento.
                 </>
               ) : (
                 <>

@@ -80,7 +80,14 @@ export const COBRO_COLOMBIA: CobroColombia = {
  */
 export const COBRO_EXTERIOR = {
   paypal: false,
-  precioUsdFijo: { esencial: 3900, completo: 5500 } as Record<string, number>,
+  precioUsdFijo: {
+    convocatorias_1: 2600,
+    convocatorias_2: 2900,
+    convocatorias_4: 3250,
+    esencial: 3900,
+    completo: 5500,
+    vip: 8800,
+  } as Record<string, number>,
 }
 
 /**

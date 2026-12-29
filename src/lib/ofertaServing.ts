@@ -102,7 +102,8 @@ export function firmoOfertaCita(firma: unknown): boolean {
   return !!f && typeof f === 'object' && (f as { oferta?: unknown }).oferta === OFERTA_CITA
 }
 
-/** Lo que recibe según cuánto paga al firmar (solo Colombia; desde otro país se paga completo). */
+/** Lo que recibe según cuánto paga al firmar (solo Colombia; desde otro país se paga completo).
+ * Los aliados van solo con el 100 % (corrección del dueño, 28 dic 2026). */
 export const FORMAS_DE_PAGO = {
   una_vez: {
     titulo: 'Pago el 100 %',
@@ -117,8 +118,7 @@ export const FORMAS_DE_PAGO = {
     titulo: 'Pago el 50 %',
     recibe: [
       `Términos de referencia de las convocatorias que elijas, en ${DIAS_TERMINOS} días`,
-      'Aliados para tu proyecto',
-      'Tienes un mes para pagar el resto. Con ese pago se liberan la postulación y el acompañamiento',
+      'Tienes un mes para pagar el resto. Con ese pago se liberan los aliados, la postulación y el acompañamiento',
     ],
   },
 } as const
@@ -130,7 +130,7 @@ export function compromisoOferta(plan: PlanServing): string[] {
     plan.convocatorias
       ? `Mi plan incluye postular a ${plan.convocatorias} ${plan.convocatorias === 1 ? 'convocatoria' : 'convocatorias'}. Yo escojo a cuáles entre las que encajan con mi proyecto.`
       : 'El tiempo contratado es para tener más oportunidades de postular, no me obliga a postular. Puedo parar cuando quiera.',
-    'Si pago el 50 %, tengo un mes para pagar el resto. La postulación y el acompañamiento se liberan con ese segundo pago.',
+    'Si pago el 50 %, tengo un mes para pagar el resto. Los aliados, la postulación y el acompañamiento se liberan con ese segundo pago.',
     ...(plan.mesesConCortesia
       ? ['Si la plataforma me presentó convocatorias acordes y no quise postular, no tengo derecho al mes adicional. Ese mes solo se da si no se consiguieron convocatorias.']
       : []),
@@ -180,16 +180,16 @@ En Colombia el cliente escoge cómo pagar:
      que elija en un plazo de tres (3) días, los aliados, la postulación y el
      acompañamiento.
   b) El 50% al firmar. Recibe los términos de referencia de las convocatorias
-     que elija en un plazo de tres (3) días y los aliados. Tiene un (1) mes,
-     contado desde el primer pago, para pagar el 50% restante. Con ese segundo
-     pago se liberan la postulación y el acompañamiento.
+     que elija en un plazo de tres (3) días. Tiene un (1) mes, contado desde el
+     primer pago, para pagar el 50% restante. Con ese segundo pago se liberan
+     los aliados, la postulación y el acompañamiento.
 
 Los tres (3) días para entregar los términos de referencia se cuentan desde que
 el cliente informa qué convocatorias eligió y su pago está confirmado.
 
 Si no paga el 50% restante dentro de ese mes, conserva su proyecto
-estructurado, los términos de referencia y los aliados que ya recibió, y
-Serving no queda obligado a postular el proyecto.`
+estructurado y los términos de referencia que ya recibió, y Serving no queda
+obligado a buscarle aliados ni a postular el proyecto.`
 }
 
 function reemplazar(texto: string, busca: string | RegExp, por: string): string {
@@ -223,7 +223,7 @@ export function resumenOferta(plan: PlanServing): Record<number, string> {
     1: plan.convocatorias
       ? `Tu proyecto estructurado, los términos de referencia, los aliados y la postulación a ${plan.convocatorias} ${plan.convocatorias === 1 ? 'convocatoria' : 'convocatorias'}.`
       : 'Tu proyecto estructurado, los términos de referencia, los aliados y la postulación a convocatorias ilimitadas mientras dure tu plan.',
-    3: 'En Colombia pagas el 100 %, o el 50 % al firmar y el resto en un mes. La postulación y el acompañamiento se liberan cuando completas el pago. Desde otros países pagas completo.',
+    3: 'En Colombia pagas el 100 %, o el 50 % al firmar y el resto en un mes. Los aliados, la postulación y el acompañamiento se liberan cuando completas el pago. Desde otros países pagas completo.',
     8: plan.convocatorias
       ? 'Este plan no tiene duración: termina cuando se completan tus postulaciones.'
       : plan.mesesConCortesia
