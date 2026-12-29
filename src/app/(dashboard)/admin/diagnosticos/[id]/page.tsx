@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { headers } from 'next/headers'
 import { redirect, notFound } from 'next/navigation'
 import { EnlaceClienteAdmin } from '@/components/diagnostico/EnlaceClienteAdmin'
+import { BotonesAvance } from '@/components/admin/AvanceVenta'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { esEquipoServing } from '@/lib/guardiaEquipo'
 import { ResultadoDiagnosticoVista } from '@/components/diagnostico/ResultadoDiagnosticoVista'
@@ -95,6 +96,12 @@ export default async function AdminDiagnosticoDetallePage({
               </div>
             ))}
         </dl>
+        {esCita && (
+          <div className="space-y-2 pt-2 text-sm">
+            <p className="text-[11px] font-black uppercase text-[#0E2B3B]/60">Avance</p>
+            <BotonesAvance id={id} datos={f} />
+          </div>
+        )}
         {esCita && (
           <div className="pt-2 text-sm">
             <p className="text-[11px] font-black uppercase text-[#0E2B3B]/60">Documentos que subió</p>

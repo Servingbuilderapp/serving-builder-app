@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { esEquipoServing } from '@/lib/guardiaEquipo'
 import { ETIQUETA_PASO, VERSION_CITA, fechaEnDias, fechaLarga, pasoGuardado, posibleFondo, tieneCita } from '@/lib/diagnosticoCita'
+import { BotonesAvance, ResumenSemanal } from '@/components/admin/AvanceVenta'
 import { revalidatePath } from 'next/cache'
 
 export const dynamic = 'force-dynamic'
@@ -59,7 +60,7 @@ async function yaLeEscribi(datos: FormData) {
 export default async function AdminDiagnosticosPage() {
   if (!(await esEquipoServing())) redirect('/dashboard')
 
-  const { data, error } = await supabaseAdmin.from('diagnosticos').select('*').limit(1000)
+  const { data, error } = await supabaseAdmin.from('diagnosticos').select('*').order('created_at', { ascending: false }).limit(1000)
 
   const filas = ((data || []) as FilaDiagnostico[]).sort((a, b) =>
     String(b.created_at || '').localeCompare(String(a.created_at || '')),
@@ -85,6 +86,8 @@ export default async function AdminDiagnosticosPage() {
       {error && (
         <p className="text-sm font-bold text-red-600">No se pudo cargar la lista: {error.message}</p>
       )}
+
+      {!error && <ResumenSemanal filas={filas} hoy={hoy} />}
 
       {porEscribir.length > 0 && (
         <section className="rounded-2xl border border-[#B08D57] bg-[#FBF5EE] p-5 text-[#0E2B3B]">
@@ -120,13 +123,14 @@ export default async function AdminDiagnosticosPage() {
               <th className="px-4 py-3">Correo / WhatsApp</th>
               <th className="px-4 py-3">Proyecto</th>
               <th className="px-4 py-3">Puntaje o siguiente paso</th>
+              <th className="px-4 py-3">Avance</th>
               <th className="px-4 py-3">Resultado</th>
             </tr>
           </thead>
           <tbody>
             {filas.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-[#0E2B3B]/60">
+                <td colSpan={7} className="px-4 py-6 text-center text-[#0E2B3B]/60">
                   Todavía no hay diagnósticos.
                 </td>
               </tr>
@@ -160,6 +164,9 @@ export default async function AdminDiagnosticosPage() {
                       {f.score_preparacion_convocatorias != null ? '%' : ''}
                     </>
                   )}
+                </td>
+                <td className="px-4 py-3">
+                  {f.datos_formulario?.version === VERSION_CITA ? <BotonesAvance id={f.id} datos={f.datos_formulario} /> : '—'}
                 </td>
                 <td className="px-4 py-3">
                   {f.resultado_completo || f.datos_formulario?.version === VERSION_CITA ? (
