@@ -1,3 +1,4 @@
+import { esEquipoServing } from '@/lib/guardiaEquipo'
 import { NextResponse } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 
@@ -11,6 +12,10 @@ import { createClient as createAdminClient } from '@supabase/supabase-js'
  */
 export async function POST(req: Request) {
   try {
+    // Solo el equipo puede dar por pagado un curso.
+    if (!(await esEquipoServing())) {
+      return NextResponse.json({ error: 'No autorizado' }, { status: 403 })
+    }
     const { compraId } = await req.json()
     if (!compraId) {
       return NextResponse.json({ error: 'Falta el id de la compra' }, { status: 400 })
